@@ -5,6 +5,33 @@
 // ═══════════════════════════════════════════════
 'use strict';
 
+// Module scope (not local to buildFamilyMap) so dex_forms.test.js can import it for the #155
+// drift guard: every non-'Normal' SPECIES_FORMS (data.js) form must also be a FORM_SPLIT_FORMS
+// member, since a real form that splits families in the main list must also be able to split
+// a species' "forms" for the dex missing-forms view, and vice versa.
+const FORM_SPLIT_FORMS = new Set(['Alola','Galar','Hisui','Paldea',
+  'Male','Female',
+  'Origin','Altered','Therian','Incarnate',
+  'Attack','Defense','Speed',
+  'Primal','Mega','Unbound',
+  // 'Normal' excluded — normalised to '' so Growlithe/Arcanine etc. group correctly
+  'Rainy','Sunny','Snowy',
+  'Baile',"Pa'u",'Pom-Pom','Sensu',
+  'Small','Average','Large','Super',
+  'Combat','Blaze','Aqua',
+  'Plant','Sandy','Trash',
+  'Midnight','Dusk','Midday', // Lycanroc battle forms — 'Midday' added (v3.5.56) for symmetry
+
+  'Burn','Chill','Douse','Shock',
+  'Roaming','Hero',
+  'Aria','Pirouette',
+  'Land','Sky',
+  '10%','50%','Complete',
+  // F5 (June 2026): Urshifu — Single Strike (Fighting/Dark) and Rapid Strike
+  // (Fighting/Water) battle differently and must each keep their own slot.
+  'Single Strike','Rapid Strike',
+]);
+
 function buildFamilyMap(rows) {
   // Fast O(n) approach: group by Pokemon Number using a single pass
   // Then merge families using majority-vote on evolution targets
@@ -12,30 +39,8 @@ function buildFamilyMap(rows) {
 
   // Step 1: Build name+form->familyKey map
   // Regional variants (Alolan/Galarian/Hisuian/Paldean) get separate family keys
-  // FORM_SPLIT_FORMS also get separate keys (Deoxys formes, Castform, Oricorio etc.)
+  // FORM_SPLIT_FORMS (module scope, above) also get separate keys (Deoxys formes, Castform, Oricorio etc.)
   const REGIONAL_FORMS = new Set(['Alola','Galar','Hisui','Paldea']);
-  const FORM_SPLIT_FORMS = new Set(['Alola','Galar','Hisui','Paldea',
-    'Male','Female',
-    'Origin','Altered','Therian','Incarnate',
-    'Attack','Defense','Speed',
-    'Primal','Mega','Unbound',
-    // 'Normal' excluded — normalised to '' so Growlithe/Arcanine etc. group correctly
-    'Rainy','Sunny','Snowy',
-    'Baile',"Pa'u",'Pom-Pom','Sensu',
-    'Small','Average','Large','Super',
-    'Combat','Blaze','Aqua',
-    'Plant','Sandy','Trash',
-    'Midnight','Dusk','Midday', // Lycanroc battle forms — 'Midday' added (v3.5.56) for symmetry
-
-    'Burn','Chill','Douse','Shock',
-    'Roaming','Hero',
-    'Aria','Pirouette',
-    'Land','Sky',
-    '10%','50%','Complete',
-    // F5 (June 2026): Urshifu — Single Strike (Fighting/Dark) and Rapid Strike
-    // (Fighting/Water) battle differently and must each keep their own slot.
-    'Single Strike','Rapid Strike',
-  ]);
   // Species that are always standalone families regardless of Pokégenie evo data
   const STANDALONE_SPECIES = new Set(['Kleavor', 'Weezing|Galar']);
   // Species where gender determines appearance — split into separate families

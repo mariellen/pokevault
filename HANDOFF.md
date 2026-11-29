@@ -1,5 +1,5 @@
 # PokéVault Handoff
-_Last updated: 24 Jul 2026_
+_Last updated: 29 Nov 2026_
 
 > **How to use this file**
 > Open this whenever you come back to PokéVault.
@@ -9,6 +9,25 @@ _Last updated: 24 Jul 2026_
 ---
 
 ## 🔴 NEEDS YOU NOW
+
+### Dex Missing view: surface missing forms (#155, v3.5.93)
+**Status:** Implemented on `feature/issue-155-dex-missing-forms` (from main, post-#145 merge).
+One new list (`SPECIES_FORMS` — real, Pokégenie-exported forms: Giratina, Dialga/Palkia, the
+Therian trio, Enamorus, Deoxys) and one new helper (`getFormKey`/`getMissingForms` in data.js),
+reused by both the family-header badge (unchanged output, verified byte-identical) and a new
+`Missing forms: …` sub-line in the Dex Missing view — e.g. owning shiny Giratina Altered but not
+shiny Origin now shows the species with that sub-line instead of hiding it entirely. Wholly-missing
+species render exactly as before (no sub-line).
+Suite: **1027 passed**, 2 skipped, 1 todo (4 pre-existing unrelated `csp.test.js` failures,
+confirmed present on main before this branch too). v3.5.92 → v3.5.93.
+**Deferred (did not block on):** Mewtwo Armored form, and Shaymin/Hoopa/Kyurem/Necrozma/
+Zacian-Zamazenta/Zygarde/Meloetta form strings — see impl summary's Open questions.
+**Owner:** YOU
+**Next action:** Open a PR from `feature/issue-155-dex-missing-forms`, review + merge, then in the
+Pokédex modal confirm: filter Legendary + Shiny + Missing with only a shiny Giratina Altered owned
+→ Giratina shows with "Missing forms: Origin"; add a shiny Origin → Giratina disappears. See
+`reviews/issue-155-dex-missing-forms-impl-summary.md`.
+_Updated: 29 Nov 2026_
 
 ### Small UI fixes: form-filter persistence, modal Unknown/None, mobile header (#88/#89/#90, v3.5.74)
 **Status:** Implemented on `feature/ui-fixes-88-89-90` (from main). Three fixes:
