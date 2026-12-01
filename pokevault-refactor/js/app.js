@@ -764,11 +764,12 @@ function renderFamilyFiltered(fam,isOpen,activeLeagues,rankMap){
   const collBadge = collSet ? (() => {
     const havePatterns = new Set(members.map(p=>p.specialForm||p.vivillonPattern).filter(Boolean));
     const totalPatterns = collSet.forms.length;
-    // #64: which canonical forms have no tagged member yet → surface for collection completeness.
-    // Same specialForm||vivillonPattern key as the keeper, so they agree by construction (and the
-    // Poké Ball string fix means a set form no longer reads as missing). Cap the inline list to 3
-    // so a 20-pattern Vivillon header stays readable — the full list lives in the tooltip.
-    const missing = collSet.forms.filter(f => !havePatterns.has(f));
+    // #64/#155: which canonical forms have no tagged member yet → surface for collection
+    // completeness. Single source of truth: getMissingForms (data.js) — same getFormKey bucket
+    // as the keeper, so they agree by construction (and the Poké Ball string fix means a set
+    // form no longer reads as missing). Cap the inline list to 3 so a 20-pattern Vivillon header
+    // stays readable — the full list lives in the tooltip.
+    const missing = getMissingForms(primaryName, members);
     const col = havePatterns.size >= totalPatterns ? 'var(--green)'
                : havePatterns.size >= totalPatterns * 0.7 ? 'var(--gold)' : 'var(--muted)';
     const missingInline = missing.length && missing.length <= 3 ? ' · missing: ' + missing.join(', ') : '';
@@ -2029,6 +2030,34 @@ function renderDexMissingView(body, filteredSpecies) {
     missing = missing.filter(s => isShinyAvailableInChain(s, speciesById));
   }
 
+  // #155: everything above is the existing species-level "missing" test, left untouched. This
+  // adds species that are NOT species-level missing (Mariellen owns one) but are still missing a
+  // tracked FORM (SPECIES_FORMS ∪ COLLECTION_SETS) under the same active qualifiers — e.g. she
+  // owns shiny Giratina Altered but not shiny Origin. One predicate built from the active
+  // qualifiers, one shared helper (getMissingForms) — not a third hand-copy of the qualifier
+  // chain alongside this view's and the Have view's own.
+  const dexFormPredicate = p => {
+    if (dexQualShiny && !p.isShiny) return false;
+    if (dexQualLucky && !p.isLucky) return false;
+    if (dexQualDmax  && !p.isDynamax) return false;
+    if (dexQualGmax  && !p.isGigantamax) return false;
+    if (dexQualHundo && !p.isHundo) return false;
+    if (dexLeagueRank100.size && ![...dexLeagueRank100].some(lg => Math.round(p['rankPct'+lg]||0) === 100)) return false;
+    return true;
+  };
+  const missingFormsByNum = new Map();
+  const speciesLevelMissingNums = new Set(missing.map(s => s.pokedex_number));
+  filteredSpecies.forEach(s => {
+    if (speciesLevelMissingNums.has(s.pokedex_number)) return; // already shown, no sub-line (as today)
+    const members = allPokemon.filter(p => Number(p.pokeNum) === s.pokedex_number);
+    if (!members.length) return; // wholly unowned — already covered by the species-level test above
+    const formsMissing = getMissingForms(s.name, members, dexFormPredicate);
+    if (formsMissing.length) {
+      missingFormsByNum.set(s.pokedex_number, formsMissing);
+      missing.push(s);
+    }
+  });
+
   // Sort: in-GO first alphabetical, then not-in-GO
   missing.sort((a, b) => {
     if (a.is_in_go !== b.is_in_go) return (b.is_in_go ? 1 : 0) - (a.is_in_go ? 1 : 0);
@@ -2091,6 +2120,12 @@ function renderDexMissingView(body, filteredSpecies) {
     // is re-read from dexSelected (not the DOM) so a row keeps its tick after any bugfix re-render.
     const lowerName = s.name.toLowerCase();
     const checked = dexSelected.has(lowerName) ? 'checked' : '';
+    // #155: species owned overall but missing a tracked form (not species-level missing —
+    // those never get a sub-line, see the brief's "show the row exactly as today" rule).
+    const formsMissing = missingFormsByNum.get(s.pokedex_number);
+    const formsMissingHtml = formsMissing && formsMissing.length
+      ? `<div class="dex-missing-forms">Missing forms: ${esc(formsMissing.join(', '))}</div>`
+      : '';
     return `<div class="dex-row dex-row-missing${!s.is_in_go ? ' dex-not-in-go' : ''}" onclick="navigator.clipboard?.writeText('${safeName}')" title="Tap to copy GO search string">
   <div class="dex-row-main">
     <input type="checkbox" class="dex-row-check" ${checked} onclick="event.stopPropagation()" onchange="toggleDexSelection('${safeName}',this.checked)" aria-label="Select ${esc(s.name)}">
@@ -2102,6 +2137,7 @@ function renderDexMissingView(body, filteredSpecies) {
     ${familyLuckyHtml}
     <button class="merge-icon-btn" onclick="event.stopPropagation();copyDexRowName('${safeName}')" title="Copy name" aria-label="Copy ${esc(s.name)}">📋</button>
   </div>
+  ${formsMissingHtml}
 </div>`;
   }).join('');
 }

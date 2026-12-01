@@ -148,6 +148,9 @@ const BEST_MOVES = {
 // ═══════════════════════════════════════════════
 // FORM UTILITIES
 // ═══════════════════════════════════════════════
+// Self-tagged forms (Mariellen sets these via the Set Forms modal) — Pokégenie leaves the CSV
+// `Form` column blank for these species. See SPECIES_FORMS above for the other kind (real,
+// Pokégenie-exported forms) and getMissingForms for how the two feed the dex "missing forms" view.
 const FORM_DROPDOWNS = {
   Vivillon:   ['Unknown','Archipelago','Continental','Elegant','Fancy','Garden','High Plains','Icy Snow','Jungle','Marine','Meadow','Modern','Monsoon','Ocean','Polar','River','Sandstorm','Savanna','Sun','Tundra','Poké Ball'],
   Scatterbug: ['Unknown','Archipelago','Continental','Elegant','Fancy','Garden','High Plains','Icy Snow','Jungle','Marine','Meadow','Modern','Monsoon','Ocean','Polar','River','Sandstorm','Savanna','Sun','Tundra','Poké Ball'],
@@ -210,6 +213,53 @@ const FORM_DROPDOWNS = {
 // needed). New writes from the Set Forms dropdown are already canonical.
 const FORM_STRING_ALIASES = { 'Poke Ball': 'Poké Ball', 'Pokéball': 'Poké Ball' };
 function normalizeFormString(s) { return (s && FORM_STRING_ALIASES[s]) || s; }
+
+// #155: real-form species — Pokégenie EXPORTS these in the CSV `Form` column (unlike
+// FORM_DROPDOWNS species below, which Mariellen tags herself via the Set Forms modal, or
+// COLLECTION_SETS further down, the trackable subset of FORM_DROPDOWNS). Used only for dex
+// "missing forms" tracking (getMissingForms below) — do NOT add these to FORM_DROPDOWNS, and
+// do NOT add FORM_DROPDOWNS species here (see the drift-guard tests in tests/dex_forms.test.js,
+// which also cover FORM_SPLIT_FORMS in analyse.js). Values are verbatim Pokégenie `Form` strings,
+// verified against a real export.
+// Mewtwo Armored deliberately omitted — open question for Mariellen (issue #155 brief), not yet
+// confirmed as a form she wants tracked; ship without it rather than guess.
+const SPECIES_FORMS = {
+  Giratina:  ['Altered','Origin'],
+  Dialga:    ['Normal','Origin'],
+  Palkia:    ['Normal','Origin'],
+  Tornadus:  ['Normal','Therian'],
+  Thundurus: ['Normal','Therian'],
+  Landorus:  ['Normal','Therian'],
+  Enamorus:  ['Incarnate','Therian'],
+  Deoxys:    ['Normal','Attack','Defense','Speed'],
+};
+
+// One answer to "which form is this Pokémon?" — self-tagged (Set Forms modal) wins over
+// Pokégenie's own Form column; 'Unknown'/'None'/blank are never a form. `speciesName` is only
+// needed to resolve a blank/'Normal' Pokégenie form against SPECIES_FORMS (see #1 in the #155 brief).
+function getFormKey(p, speciesName) {
+  const tagged = normalizeFormString(p.specialForm || p.vivillonPattern);
+  if (tagged && tagged !== 'Unknown' && tagged !== 'None') return tagged;
+  const raw = p.form || '';
+  if (raw && raw !== 'Normal') return raw;
+  return (SPECIES_FORMS[speciesName] || []).includes('Normal') ? 'Normal' : '';
+}
+
+// Forms tracked for `speciesName` (COLLECTION_SETS ∪ SPECIES_FORMS) that no member of
+// `members` holds while satisfying `predicate` — e.g. missing a SHINY Origin Giratina when
+// predicate = isShiny, even if a non-shiny Origin is owned. A species in neither list returns [].
+function getMissingForms(speciesName, members, predicate = () => true) {
+  const collForms = (COLLECTION_SETS[speciesName] && COLLECTION_SETS[speciesName].forms) || [];
+  const allForms = [...new Set([...collForms, ...(SPECIES_FORMS[speciesName] || [])])];
+  if (!allForms.length) return [];
+  const satisfied = new Set();
+  members.forEach(p => {
+    if (!predicate(p)) return;
+    const key = getFormKey(p, speciesName);
+    if (key && key !== 'Unknown' && key !== 'None') satisfied.add(key);
+  });
+  return allForms.filter(f => !satisfied.has(f));
+}
 
 const FORM_SEARCH = {
   'Polar':'polar','Marine':'marine','Savanna':'savanna','Jungle':'jungle',
@@ -476,6 +526,9 @@ const VALID_EVOLUTIONS = {
 // COLLECTION COMPLETION CONFIG
 // Species where you want to collect all forms/patterns
 // target: how many to keep (one per pattern/trim + spares)
+// See SPECIES_FORMS and FORM_DROPDOWNS above, and getMissingForms, for the dex "missing forms"
+// view — COLLECTION_SETS[x].forms duplicates FORM_DROPDOWNS[x] by hand (minus 'Unknown'); kept
+// that way deliberately (see drift-guard tests in dex_forms.test.js), not restructured here.
 // ═══════════════════════════════════════════════
 const COLLECTION_SETS = {
   'Vivillon':   { forms: ['Archipelago','Continental','Elegant','Fancy','Garden','High Plains',

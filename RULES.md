@@ -501,6 +501,29 @@ keeper **without** a completeness set — Pikachu has 100+ costumes, so no "miss
 - **Missing-form badge** (`app.js`): the family header shows `N/M patterns · missing: …` (inline
   list capped at 3; full list in the tooltip), keyed by the same form bucket as the keeper.
 
+### Forms in the dex (#155, v3.5.93)
+
+Two kinds of forms, two lists — never merge them:
+- **Real forms** (`SPECIES_FORMS`, `data.js`): Pokégenie exports these in the CSV `Form` column
+  itself (Giratina, Dialga/Palkia, the Therian trio, Enamorus, Deoxys). Never add these species to
+  `FORM_DROPDOWNS` — that list drives the Set Forms modal and would wrongly ask Mariellen to
+  hand-tag a form Pokégenie already told us.
+- **Self-tagged forms** (`FORM_DROPDOWNS` / `COLLECTION_SETS`): Pokégenie leaves `Form` blank;
+  Mariellen records them herself via the Set Forms modal (`p.specialForm`/`p.vivillonPattern`).
+
+**Single-helper rule:** `getFormKey(p, speciesName)` (data.js) is the one answer to "which form is
+this Pokémon?" — self-tagged wins, else Pokégenie's own `Form`. `getMissingForms(speciesName,
+members, predicate)` (data.js) is the one answer to "which tracked forms (`COLLECTION_SETS` ∪
+`SPECIES_FORMS`) does nobody hold?" — both the family-header badge (app.js) and the Dex Missing
+view's `Missing forms: …` sub-line call this same helper; neither re-implements the form-bucket
+logic itself. Drift guards live in `tests/dex_forms.test.js`.
+
+**Dex Missing view:** a species row shows if EITHER the existing species-level "missing" test
+fires OR it's owned but `getMissingForms` still returns forms under the active qualifiers (shiny/
+lucky/Dmax/Gmax/hundo/league-rank-100) — e.g. owning shiny Giratina Altered but not shiny Origin.
+Only the latter case gets a `Missing forms: …` sub-line; a wholly-missing species renders exactly
+as before.
+
 ---
 
 ## 5. Nickname Generation System

@@ -6,7 +6,11 @@ on:
 
 jobs:
   e2e:
-    runs-on: ubuntu-latest
+    # Pinned (not ubuntu-latest): GitHub's ubuntu-latest moved to a release Playwright 1.60.0
+    # doesn't recognize for `playwright install --with-deps`, breaking every PR's E2E check
+    # from 2026-10-30 onward ("Playwright does not support chromium on ubuntu26.04-x64").
+    # Bump this once @playwright/test is upgraded to a version that supports the newer image.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

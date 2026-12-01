@@ -10,7 +10,8 @@ const path = require('path');
 
 const jsDir = path.join(__dirname, '..', 'js');
 const read = name => fs.readFileSync(path.join(jsDir, name), 'utf8');
-const src = read('render.js') + '\n\n' + read('app.js');
+// #155: data.js added for getFormKey/getMissingForms, which renderDexMissingView now calls.
+const src = read('data.js') + '\n\n' + read('render.js') + '\n\n' + read('app.js');
 
 function buildStubEl(overrides) {
   return Object.assign({
