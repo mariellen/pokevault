@@ -916,6 +916,21 @@ Pokémon scanned before and after a power-up (Pokégenie creates a new row inste
 **Display:** `row-merge-candidate` CSS (opacity 0.7) and a 🔀 icon; clicking opens the Merge
 modal at that group.
 
+### Cull modal ordering (#160, v3.5.94)
+
+`openCullModal()` lists only settled families (≥1 gold-starred keeper, no unresolved green/blue/
+cyan). One helper in `app.js`, `cullDeletableCount(fam)`, drives the row sort, the 🗑 number on
+each row and the "N potential deletes/trades" subtitle total, so they always agree.
+
+**Deletable** = unstarred (`!isFavorite`), not an ML placeholder, and `decision` of `trade` or
+`review`. Not counted: gold-starred keepers (including expensive-winner golds), forced keeps
+(lucky, hundo, shiny — all `decision: 'keep'`), `protected`, ML placeholders, and **red-starred
+members** (`isFavorite && !suggestStar`). Red is left out deliberately for now because red stars
+aren't cleared routinely yet; revisit and include them once they are.
+
+**Order:** most deletable first (`sortCullFamilies()`), ties alphabetical by `primaryName`.
+Practical Mode and the search box filter after sorting, which doesn't change the order.
+
 ---
 
 ## 11. Stable Key Format
