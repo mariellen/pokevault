@@ -2183,6 +2183,34 @@ function clearDexSelection(){
 }
 
 // ── Cull modal ──────────────────────────────────
+
+// #160 — the ONE "deletable" count for the Cull modal. It drives the row sort, the 🗑 number on
+// each row and the subtitle total, so the three can never disagree. Keep it here only; don't
+// copy it into render.js.
+// Deletable = unstarred (!isFavorite), not an ML placeholder, and decision 'trade' or 'review'.
+// That leaves out starred keepers (gold, including expensive-winner golds), forced keeps
+// (lucky, hundo and shiny all end up with decision 'keep'), 'protected', and ML placeholders.
+// Red-starred members (isFavorite && !suggestStar) are DELIBERATELY NOT counted for now:
+// Mariellen isn't in the habit of clearing red stars yet (decision on #160, Dec 2026). Revisit
+// and include them once she is. This is intentional, not a bug: don't "fix" it without that
+// decision.
+function cullDeletableCount(fam){
+  return fam.members.filter(p=>
+    !p.isFavorite &&                                   // excludes gold AND red stars (see above)
+    !p.isMlPlaceholder &&
+    (p.decision==='trade'||p.decision==='review')       // excludes keep (lucky/hundo/shiny) + protected
+  ).length;
+}
+
+// #160 — biggest clean-up wins first; ties broken alphabetically by primaryName so the order is
+// stable. Returns a new array.
+function sortCullFamilies(fams){
+  return fams.slice().sort((a,b)=>
+    cullDeletableCount(b)-cullDeletableCount(a) ||
+    String(a.primaryName||'').localeCompare(String(b.primaryName||''))
+  );
+}
+
 function openCullModal(focusFam){
   if(!allPokemon.length){alert('Load your collection first');return;}
   trackEvent('cull_modal_open');
@@ -2197,16 +2225,13 @@ function openCullModal(focusFam){
 
   // Qualify: has ≥1 gold star (regular or expensive-winner), and no UNRESOLVED green/blue/cyan stars.
   // Expensive-winner golds (suggestStarExpensive && isFavorite) count as resolved — user has already starred them.
-  const qualifying=families.filter(fam=>{
+  const qualifying=sortCullFamilies(families.filter(fam=>{
     const m=fam.members;
     return m.some(p=>p.isFavorite&&(p.suggestStar||p.suggestStarExpensive))
       &&!m.some(p=>!p.isFavorite&&p.suggestStar)
       &&!m.some(p=>p.suggestStarExpensive&&!p.isFavorite)
       &&!m.some(p=>p.suggestStarCheaper&&!p.isFavorite);
-  });
-
-  const countNonGold=fam=>fam.members.filter(p=>!(p.isFavorite&&p.suggestStar)&&!p.isMlPlaceholder).length;
-  qualifying.sort((a,b)=>countNonGold(b)-countNonGold(a));
+  }));
 
   // Practical filter: hide families whose only confirmed keepers are expensive winners
   let displayQualifying = qualifying;
@@ -2219,7 +2244,7 @@ function openCullModal(focusFam){
   // Search filter
   if(cullTerm) displayQualifying=displayQualifying.filter(fam=>fam.primaryName.toLowerCase().includes(cullTerm));
 
-  const totalCull=displayQualifying.reduce((s,f)=>s+countNonGold(f),0);
+  const totalCull=displayQualifying.reduce((s,f)=>s+cullDeletableCount(f),0);
   sub.textContent=displayQualifying.length+' famil'+(displayQualifying.length===1?'y':'ies')+' settled · '+totalCull+' potential deletes/trades';
 
   if(!qualifying.length){
@@ -2234,7 +2259,7 @@ function openCullModal(focusFam){
     const keepers=fam.members.filter(p=>(p.isFavorite&&p.suggestStar)||p.isMlPlaceholder);
     const redCount=fam.members.filter(p=>p.isFavorite&&!p.suggestStar).length;
     const luckyCount=fam.members.filter(p=>p.isLucky).length;
-    const unstarredCount=fam.members.filter(p=>!p.isFavorite).length;
+    const deletableCount=cullDeletableCount(fam);
 
     // Build +Fam search string (same logic as renderFamilyFiltered)
     const ownedNames=fam.members.map(p=>p.name);
@@ -2270,7 +2295,7 @@ function openCullModal(focusFam){
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <span data-name="${nameEsc}" onclick="modalNavigateToFamily(this.dataset.name)" style="font-weight:700;font-size:13px;cursor:pointer;color:var(--cyan)" title="View family in main list">${esc(fam.primaryName)}</span>
         <span style="color:var(--muted);font-size:11px">${fam.members.length}</span>
-        <span style="font-size:11px">: <span style="color:var(--red)">${redCount}★</span> &nbsp;<span style="color:var(--gold)">${luckyCount}🍀</span>&nbsp; <span style="color:var(--muted)">${unstarredCount}🗑</span></span>
+        <span style="font-size:11px">: <span style="color:var(--red)">${redCount}★</span> &nbsp;<span style="color:var(--gold)">${luckyCount}🍀</span>&nbsp; <span style="color:var(--muted)" title="Deletable: unstarred, trade or review">${deletableCount}🗑</span></span>
         <button class="copy-search-btn" data-copy="${searchEsc}" onclick="copyGoSearch(this.dataset.copy,this)" title="Copy GO search — whole family">🔍 Fam</button>
       </div>
       ${keeperLines}
