@@ -211,6 +211,15 @@ function isCollectionKeeperSpecies(name) {
     || (typeof COSTUME_KEEPER_SPECIES !== 'undefined' && COSTUME_KEEPER_SPECIES.has(name));
 }
 
+// An untagged member of a COLLECTION_SETS species (no form/pattern recorded yet, e.g. Furfrou,
+// Squawkabilly, Deerling). analyse() sends these to review ('Collection species — set pattern in
+// override panel') instead of trade, and the Cull modal (#160) never counts them as deletable.
+// Shared so both places use the same test.
+function isUntaggedCollectionSpecies(p) {
+  return typeof COLLECTION_SETS !== 'undefined' && !!COLLECTION_SETS && !!COLLECTION_SETS[p.name]
+    && !p.specialForm && !p.vivillonPattern;
+}
+
 // ── Canonical slot→nick resolver (single source of truth) ─────────────────
 // Answers "which slot string should buildNickname use for this Pokémon?" and is
 // the ONE place that encodes the shiny/lucky keepThreshold guard. Used BOTH by
@@ -1880,7 +1889,7 @@ function analyse(rows) {
       } else {
         p.decision='trade';
         p.reason=`IV ${Math.round(p.ivAvg)}% — not best in any slot`;
-        if (COLLECTION_SETS && COLLECTION_SETS[p.name] && !p.specialForm && !p.vivillonPattern) {
+        if (isUntaggedCollectionSpecies(p)) {
           p.decision='review';
           p.reason='Collection species — set pattern in override panel';
         }

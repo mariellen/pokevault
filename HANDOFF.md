@@ -1,5 +1,5 @@
 # PokéVault Handoff
-_Last updated: 29 Nov 2026_
+_Last updated: 11 Dec 2026_
 
 > **How to use this file**
 > Open this whenever you come back to PokéVault.
@@ -9,6 +9,18 @@ _Last updated: 29 Nov 2026_
 ---
 
 ## 🔴 NEEDS YOU NOW
+
+### Cull modal: sort by deletable count (#160, v3.5.94)
+**Status:** PR open from `feature/issue-160-cull-deletable-sort`, updated 13 Dec for the PR
+comment: deletable is now star-based (shows no star, not a collection member, not a forced keep;
+trade/review no longer matters). One helper, `cullDeletableCount(fam)` in app.js, drives the Cull
+modal sort, the 🗑 number on each row and the subtitle total; ties sort alphabetically. Red stars
+still not counted. 25 tests in `cull-modal-sort.test.js`; full suite green.
+**Owner:** YOU
+**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/161 once CI is
+green, then open the Cull modal and check the 🗑 numbers match the unstarred members in each family.
+See `reviews/issue-160-cull-deletable-sort-impl-summary.md`.
+_Updated: 13 Dec 2026_
 
 ### Dex Missing view: surface missing forms (#155, v3.5.93)
 **Status:** Implemented on `feature/issue-155-dex-missing-forms` (from main, post-#145 merge).

@@ -916,6 +916,32 @@ Pokémon scanned before and after a power-up (Pokégenie creates a new row inste
 **Display:** `row-merge-candidate` CSS (opacity 0.7) and a 🔀 icon; clicking opens the Merge
 modal at that group.
 
+### Cull modal ordering (#160, v3.5.94)
+
+`openCullModal()` lists only settled families (≥1 gold-starred keeper, no unresolved green/blue/
+cyan). One helper in `app.js`, `cullDeletableCount(fam)`, drives the row sort, the 🗑 number on
+each row and the "N potential deletes/trades" subtitle total, so they always agree.
+
+**Deletable** (rule changed 13 Dec 2026 on #160) = "shows no star", matching the real workflow of
+deleting everything unstarred after a scan and reviewing collections separately. A member counts
+when ALL of these hold:
+1. Its **displayed star is none** — the same effective value `starCell()` uses
+   (`isMlPlaceholder ? 'grey' : (starType || 'none')`). So gold, green, blue, cyan, red, grey
+   (ML placeholder / collection keeper), purple visibility, shiny, swirl and formset members never
+   count.
+2. It is **not a collection member**: not in the `collection` slot, and not an untagged
+   `COLLECTION_SETS` species (`isUntaggedCollectionSpecies()` in `analyse.js`, the same check that
+   gives "Collection species — set pattern in override panel").
+3. It is **not a forced keep**: `decision` is not `keep` (lucky, hundo, shiny with a slot; a
+   lucky non-winner shows no star but is still a keep) and not `protected`.
+
+Trade vs review no longer matters: an unstarred review member counts. **Red-starred members**
+still don't count (they show a star). That is deliberate for now; the star rules will be revisited
+later.
+
+**Order:** most deletable first (`sortCullFamilies()`), ties alphabetical by `primaryName`.
+Practical Mode and the search box filter after sorting, which doesn't change the order.
+
 ---
 
 ## 11. Stable Key Format
