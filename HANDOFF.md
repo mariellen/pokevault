@@ -1,5 +1,5 @@
 # PokéVault Handoff
-_Last updated: 11 Dec 2026_
+_Last updated: 13 Dec 2026_
 
 > **How to use this file**
 > Open this whenever you come back to PokéVault.
@@ -10,16 +10,16 @@ _Last updated: 11 Dec 2026_
 
 ## 🔴 NEEDS YOU NOW
 
-### Cull modal: sort by deletable count (#160, v3.5.94)
-**Status:** PR open from `feature/issue-160-cull-deletable-sort`, updated 13 Dec for the PR
-comment: deletable is now star-based (shows no star, not a collection member, not a forced keep;
-trade/review no longer matters). One helper, `cullDeletableCount(fam)` in app.js, drives the Cull
-modal sort, the 🗑 number on each row and the subtitle total; ties sort alphabetically. Red stars
-still not counted. 25 tests in `cull-modal-sort.test.js`; full suite green.
+### Pikachu costumes for the form dropdown (#163, v3.5.95)
+**Status:** PR open from `feature/issue-163-pikachu-costumes`. Ten costumes added to
+`FORM_DROPDOWNS.Pikachu` in alphabetical order (Astronaut, Captain, Cosmog Spacesuit, Egg Crown,
+Ethan Hat, Halloween 2026, Marathon Visor, Pikachu Belle, Pyrite Crown, Winter Carnival Outfit).
+Pikachu-only: Pichu/Raichu keep their own lists. No other copy of the list exists, and the keeper
+logic keys off species, so the new costumes are keepers once set. Full suite green (998 passed,
+39 skipped). Prereq for #162 (forms import).
 **Owner:** YOU
-**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/161 once CI is
-green, then open the Cull modal and check the 🗑 numbers match the unstarred members in each family.
-See `reviews/issue-160-cull-deletable-sort-impl-summary.md`.
+**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/164 once CI is green, then open a Pikachu's form dropdown
+and check the ten new costumes are there. See `reviews/issue-163-pikachu-costumes-impl-summary.md`.
 _Updated: 13 Dec 2026_
 
 ### Dex Missing view: surface missing forms (#155, v3.5.93)
@@ -390,6 +390,7 @@ _Updated: 12 Jun 2026 20:19_
 
 ## ✅ RECENTLY COMPLETED
 
+- Cull modal sorted by star-based deletable count (#160) — v3.5.94, merged as PR #161
 - Bug 1 (Lucky Master winner → Ⓜ) + Bug 2 (shiny non-winner → Ⓡ) — v3.5.50
 - Dmax/Gmax ruleset fully defined — Issue #30 (capped pool unification + Gmax Master + Lucky/Normal culling)
 - Nick Override (v3.5.46) — merged as PR #11 · inline nick editing, applyNickOverride, rerenderNickCell

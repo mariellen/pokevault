@@ -501,6 +501,19 @@ keeper **without** a completeness set — Pikachu has 100+ costumes, so no "miss
 - **Missing-form badge** (`app.js`): the family header shows `N/M patterns · missing: …` (inline
   list capped at 3; full list in the tooltip), keyed by the same form bucket as the keeper.
 
+### Pikachu costume list (#77; extended #163, v3.5.95)
+- The costume labels live in **one place only**: `FORM_DROPDOWNS.Pikachu` (`data.js`), `'Unknown'`
+  then `'None'` pinned first, the rest alphabetical. Pichu and Raichu have their own shorter lists.
+  Never copy the list anywhere else; the per-costume keeper keys off the species
+  (`COSTUME_KEEPER_SPECIES`), not off costume names, so a newly added costume is a keeper as soon
+  as it is set.
+- To add a costume: insert the exact string alphabetically in the Pikachu list (and in Pichu/Raichu
+  only if a Pokémon of that stage actually wears it). The #162 forms import rejects any string not
+  in the species' own list.
+- #163 added: `Astronaut`, `Captain`, `Cosmog Spacesuit`, `Egg Crown` (not `Sun Crown`),
+  `Ethan Hat`, `Halloween 2026`, `Marathon Visor`, `Pikachu Belle`, `Pyrite Crown`,
+  `Winter Carnival Outfit`, all Pikachu-only.
+
 ### Forms in the dex (#155, v3.5.93)
 
 Two kinds of forms, two lists — never merge them:

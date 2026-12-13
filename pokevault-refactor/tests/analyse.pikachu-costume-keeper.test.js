@@ -61,6 +61,14 @@ describe('#83 — Pikachu per-costume keeper', () => {
     expect(p.nickname).toBe('RaichuⓇ84');
   });
 
+  it('#163 — a newly added costume (Marathon Visor) is a per-costume keeper like any other', () => {
+    const mons = analyseWith([pk(470, 15, 14, 14, 1)],
+      { [keyFor(PIKA, 15, 14, 14, 1)]: { special_form: 'Marathon Visor' } });
+    const p = find(mons, 470);
+    expect(isCostumeKeeper(p)).toBe(true);
+    expect(p.nickname).toBe('RaichuⓇ96');
+  });
+
   it('favourited costume keeper → gold star', () => {
     const mons = analyseWith([pk(460, 12, 13, 13, 1, { fav: true })],
       { [keyFor(PIKA, 12, 13, 13, 1)]: { special_form: 'Santa Hat' } });

@@ -170,26 +170,27 @@ const FORM_DROPDOWNS = {
   // #77 — Pikachu costume family. Pokégenie does NOT export costume data; these are manual,
   // human-readable labels Mariellen sets herself (just need to be consistent). Deliberately NOT
   // in COLLECTION_SETS — no completeness tracking. Alphabetical, 'Unknown' pinned first (keep it
-  // sorted on additions). Sources: theclick.gg tracker + GO Fest 2026 Global team hats (#77).
+  // sorted on additions). Sources: theclick.gg tracker + GO Fest 2026 Global team hats (#77) + 10 costumes
+  // found in the collection (#163, prereq for the #162 forms import).
   Pikachu: [
     'Unknown', 'None', 'Adventure Hat', 'Akari Kerchief', 'Amethyst Crown', 'Anniversary 2017',
-    'Aquamarine Crown', 'Ash Hat', 'Batik Shirt', 'Beanie', 'Blue Shirt Citrus', 'Brendan Hat',
-    'Cake', 'Calem Hat', 'Cap Hat', 'Charizard Hat', 'Cherry Blossom', 'Clone', 'Dapper Blue', 'Dapper Red',
+    'Aquamarine Crown', 'Ash Hat', 'Astronaut', 'Batik Shirt', 'Beanie', 'Blue Shirt Citrus', 'Brendan Hat',
+    'Cake', 'Calem Hat', 'Cap Hat', 'Captain', 'Charizard Hat', 'Cherry Blossom', 'Clone', 'Cosmog Spacesuit', 'Dapper Blue', 'Dapper Red',
     'Dapper Yellow', 'Dawn Hat', 'Detective', 'Detective 2023', 'Diamond Crown',
-    'Explorer Hat', 'Fall 2023', 'Flower Crown', 'Flower Hat', 'Flying',
+    'Egg Crown', 'Ethan Hat', 'Explorer Hat', 'Fall 2023', 'Flower Crown', 'Flower Hat', 'Flying',
     'Flying 5th Anniversary', 'Flying Black', 'Flying Green', 'Flying Orange', 'Flying Pink',
     'Flying Plain Balloons', 'Formal Blue', 'Formal Red', 'Formal Yellow', 'Fragment Hat',
     'GO Fest Goggles Blue', 'GO Fest Goggles Red', 'GO Fest Goggles Yellow', 'GO Tour 2024 A',
     'GO Tour 2024 B', 'GO Tour 2026 A', 'GO Tour 2026 B', 'Gracidea Flower', 'Green Shirt',
-    'Halloween 2017', 'Halloween Mischief', 'Hilbert Hat', 'Hilda Hat', 'Holiday',
+    'Halloween 2017', 'Halloween 2026', 'Halloween Mischief', 'Hilbert Hat', 'Hilda Hat', 'Holiday',
     'Indonesia Football', 'Kariyushi', 'Kurta', "Leaf's Hat", 'Lucario Hat', 'Lucas Hat', 'Lyra Hat',
-    'Malachite Crown', 'May Bandana', 'Meloetta Hat', 'Mimikyu', 'Moon Crown', 'Nate Visor',
+    'Malachite Crown', 'Marathon Visor', 'May Bandana', 'Meloetta Hat', 'Mimikyu', 'Moon Crown', 'Nate Visor',
     'Party Hat Purple', 'Party Hat Red', 'Party Top Hat New Years', 'Party Top Hat Purple',
-    'Pikachu Libre', 'Pop Star', 'Professor Willow Assistant', 'Pumpkaboo', 'Purple Shirt',
-    'Quartz Crown', 'Rayquaza Hat', "Red's Hat", 'Rei Cap', 'Rock Star', 'Rosa Visor', 'Safari Cap',
+    'Pikachu Belle', 'Pikachu Libre', 'Pop Star', 'Professor Willow Assistant', 'Pumpkaboo', 'Purple Shirt',
+    'Pyrite Crown', 'Quartz Crown', 'Rayquaza Hat', "Red's Hat", 'Rei Cap', 'Rock Star', 'Rosa Visor', 'Safari Cap',
     'Santa Hat', 'Saree', 'Scuba', 'Serena Hat', 'Shaymin Scarf', 'Straw Hat', 'Summer 2018',
     'Sun Crown', 'TCG Hat', 'Team Instinct Hat', 'Team Mystic Hat', 'Team Valor Hat',
-    'Umbreon Hat', 'Varsity Jacket', 'Winter Holiday 2023', 'Witch Hat', 'World Cap 2022',
+    'Umbreon Hat', 'Varsity Jacket', 'Winter Carnival Outfit', 'Winter Holiday 2023', 'Witch Hat', 'World Cap 2022',
     'World Cap 2023', 'World Cap 2024', 'World Cap 2025',
   ],
   Pichu:  ['Unknown', 'None', 'Cherry Blossom', 'Fragment Hat', 'Meloetta Hat', 'Party Hat Red', 'Santa Hat', 'Witch Hat'],
