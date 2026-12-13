@@ -43,6 +43,19 @@ describe('#77 — Pikachu costume dropdown data', () => {
     expect(new Set(list).size).toBe(list.length);
   });
 
+  it('#163 — Pikachu includes the 10 costumes found in the collection (prereq for #162 import)', () => {
+    const NEW_163 = ['Astronaut', 'Captain', 'Cosmog Spacesuit', 'Egg Crown', 'Ethan Hat',
+      'Halloween 2026', 'Marathon Visor', 'Pikachu Belle', 'Pyrite Crown', 'Winter Carnival Outfit'];
+    NEW_163.forEach(c => expect(FORM_DROPDOWNS.Pikachu).toContain(c));
+    // Egg Crown is a new costume, distinct from the existing Sun Crown (sun tiara)
+    expect(FORM_DROPDOWNS.Pikachu).toContain('Sun Crown');
+    // Pikachu-only: Pichu/Raichu lists are unchanged (see the dedicated test below)
+    NEW_163.forEach(c => {
+      expect(FORM_DROPDOWNS.Pichu).not.toContain(c);
+      expect(FORM_DROPDOWNS.Raichu).not.toContain(c);
+    });
+  });
+
   it('Pikachu includes the GO Fest 2026 Global team hats', () => {
     ['Team Instinct Hat', 'Team Mystic Hat', 'Team Valor Hat']
       .forEach(c => expect(FORM_DROPDOWNS.Pikachu).toContain(c));
