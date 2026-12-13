@@ -51,7 +51,7 @@ in the E2E check on the PR.
 
 ## PR URL
 
-PR_URL_162
+https://github.com/mariellen/pokevault/pull/165
 
 ## Deviations
 

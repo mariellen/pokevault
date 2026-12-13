@@ -18,7 +18,7 @@ columns, rebuilds nicks through the same helper as `setOverride`, and saves in c
 "Overwrite forms I've already set" is off by default; bad form names are rejected, never added.
 Full Jest suite green; new Playwright test runs in CI.
 **Owner:** YOU
-**Next action:** Review and merge PR_URL_162 once CI is green, then import the 268-row Pikachu file
+**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/165 once CI is green, then import the 268-row Pikachu file
 and check the preview counts before confirming. See `reviews/issue-162-import-forms-file-impl-summary.md`.
 _Updated: 13 Dec 2026_
 
