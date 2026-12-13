@@ -514,6 +514,34 @@ keeper **without** a completeness set — Pikachu has 100+ costumes, so no "miss
   `Ethan Hat`, `Halloween 2026`, `Marathon Visor`, `Pikachu Belle`, `Pyrite Crown`,
   `Winter Carnival Outfit`, all Pikachu-only.
 
+### Import forms file (#162, v3.5.96)
+**📥 Import Forms** (toolbar, next to 🎨 Set Forms) bulk-applies costumes/forms from a CSV — the
+same data the Set Forms modal sets one Pokémon at a time. First use: Pikachu-line costumes from the
+offline screen-recording scanner (Pokégenie doesn't export costumes); works for any
+`FORM_DROPDOWNS` species.
+- **File format:** CSV with a header row; required columns `stable_key`, `special_form` (any order,
+  case-insensitive); other columns ignored. UTF-8, BOM and CRLF tolerated.
+- **Matching:** on the in-memory `p.stableKey` (§11, post-processing — so `_2` de-dup suffixes
+  match). A key that changed (power-up without Pokégenie merge) simply shows as "not found".
+- **Validation:** per Pokémon, against its own `FORM_DROPDOWNS[p.name]`. Anything not in that list
+  (typo, a Pikachu costume on a Squawkabilly, a species with no list, blank, `Unknown`) is
+  **rejected and listed, never added**.
+- **Preview before saving:** counts + lists for will be set / already has a form (skipped) /
+  already this form (no change) / rejected / key not found / duplicate keys (last one wins).
+- **No-overwrite default:** "Overwrite forms I've already set" is OFF each time a file is chosen.
+  "Already set" = a non-blank form other than `Unknown` (same as the Set Forms modal); `None`
+  counts as set.
+- **Write path:** identical to `setOverride` — both `special_form` and `vivillon_pattern` (#48 Q2
+  lock-step), nick via the shared `rebuildOverrideNick` (`resolveNickSlot` → `buildNickname` →
+  `applyNickOverride`, so a custom nick survives).
+- **Bulk save:** `saveOverridesBulk` upserts `pokemon_overrides` in chunks of 150 (one request per
+  chunk, never one per row). A failed chunk is rolled back (cache and on-screen form/nick) and
+  listed as "not saved"; partial success is reported. Offline → cache only, like `saveOverride`.
+  One re-render at the end.
+- **Idempotent:** re-importing the same file puts every row in "already this form" → "Nothing to do".
+- Pure planner: `planFormsImport(records, pokemon, {overwrite})` in `data.js`; tests in
+  `tests/forms-import.test.js` and `tests/e2e/forms-import.spec.js`.
+
 ### Forms in the dex (#155, v3.5.93)
 
 Two kinds of forms, two lists — never merge them:

@@ -64,3 +64,28 @@ module.exports.createNickEnv = function({
   );
   return factory(supabaseFetch, updateSyncStatus, clampNick, allPokemon);
 };
+
+/**
+ * #162 — environment for the bulk override write (saveOverridesBulk).
+ * Exposes cache + connected setters like createNickEnv.
+ */
+module.exports.createBulkEnv = function({
+  supabaseFetch = async () => ({}),
+  updateSyncStatus = () => {},
+  getCurrentUserId,
+} = {}) {
+  const shims = getCurrentUserId ? SHIMS.replace(
+    "async function getCurrentUserId() { return 'test-user-id'; }",
+    'const getCurrentUserId = __getUser;') : SHIMS;
+  const factory = new Function(
+    'supabaseFetch', 'updateSyncStatus', '__getUser',
+    shims + stripped +
+    '\nreturn {' +
+    '  saveOverridesBulk, OVERRIDES_BULK_CHUNK,' +
+    '  getCache: () => overridesCache,' +
+    '  setCache: (c) => { overridesCache = c; },' +
+    '  setConnected: (v) => { supabaseConnected = v; },' +
+    '};'
+  );
+  return factory(supabaseFetch, updateSyncStatus, getCurrentUserId);
+};

@@ -10,16 +10,16 @@ _Last updated: 13 Dec 2026_
 
 ## 🔴 NEEDS YOU NOW
 
-### Pikachu costumes for the form dropdown (#163, v3.5.95)
-**Status:** PR open from `feature/issue-163-pikachu-costumes`. Ten costumes added to
-`FORM_DROPDOWNS.Pikachu` in alphabetical order (Astronaut, Captain, Cosmog Spacesuit, Egg Crown,
-Ethan Hat, Halloween 2026, Marathon Visor, Pikachu Belle, Pyrite Crown, Winter Carnival Outfit).
-Pikachu-only: Pichu/Raichu keep their own lists. No other copy of the list exists, and the keeper
-logic keys off species, so the new costumes are keepers once set. Full suite green (998 passed,
-39 skipped). Prereq for #162 (forms import).
+### Import forms file (#162, v3.5.96)
+**Status:** PR open from `feature/issue-162-import-forms-file`. New 📥 Import Forms button (next
+to 🎨 Set Forms) takes a `stable_key,special_form` CSV, shows a preview (will be set / already has
+a form / already this form / rejected / not found / duplicates), and on confirm writes both form
+columns, rebuilds nicks through the same helper as `setOverride`, and saves in chunks of 150.
+"Overwrite forms I've already set" is off by default; bad form names are rejected, never added.
+Full Jest suite green; new Playwright test runs in CI.
 **Owner:** YOU
-**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/164 once CI is green, then open a Pikachu's form dropdown
-and check the ten new costumes are there. See `reviews/issue-163-pikachu-costumes-impl-summary.md`.
+**Next action:** Review and merge PR_URL_162 once CI is green, then import the 268-row Pikachu file
+and check the preview counts before confirming. See `reviews/issue-162-import-forms-file-impl-summary.md`.
 _Updated: 13 Dec 2026_
 
 ### Dex Missing view: surface missing forms (#155, v3.5.93)
@@ -390,6 +390,7 @@ _Updated: 12 Jun 2026 20:19_
 
 ## ✅ RECENTLY COMPLETED
 
+- Ten Pikachu costumes added to the form dropdown (#163) — v3.5.95, merged as PR #164
 - Cull modal sorted by star-based deletable count (#160) — v3.5.94, merged as PR #161
 - Bug 1 (Lucky Master winner → Ⓜ) + Bug 2 (shiny non-winner → Ⓡ) — v3.5.50
 - Dmax/Gmax ruleset fully defined — Issue #30 (capped pool unification + Gmax Master + Lucky/Normal culling)

@@ -480,6 +480,51 @@ async function saveOverride(pokemonIdx, fields) {
   updateSyncStatus('✓ Saved — ' + overrideCount + ' overrides', 'ok');
 }
 
+// #162: bulk version of saveOverride for the forms import. `entries` = [{ key, fields }].
+// Writes the override cache, then upserts `pokemon_overrides` in chunks (one request per chunk,
+// not one per row). A chunk whose request fails has its cache entries rolled back and its keys
+// reported in `failed` — partial success is returned, never hidden. Offline (supabaseConnected
+// false) it's a cache-only save, exactly like saveOverride.
+const OVERRIDES_BULK_CHUNK = 150;
+async function saveOverridesBulk(entries, chunkSize = OVERRIDES_BULK_CHUNK) {
+  const saved = [], failed = [];
+  const list = Array.isArray(entries) ? entries : [];
+  const mergeIntoCache = (e) => {
+    overridesCache[e.key] = Object.assign(overridesCache[e.key] || {}, e.fields, { pokemon_index: e.key });
+  };
+  if (!supabaseConnected) {
+    list.forEach(e => { mergeIntoCache(e); saved.push(e.key); });
+    updateSyncStatus('✓ Saved (offline) — ' + Object.keys(overridesCache).length + ' overrides', 'ok');
+    return { saved, failed, offline: true };
+  }
+  const userId = await getCurrentUserId();
+  if (!userId) {
+    list.forEach(e => failed.push(e.key));
+    updateSyncStatus('⚠ Not signed in — forms not saved', 'warn');
+    return { saved, failed, offline: false };
+  }
+  for (let i = 0; i < list.length; i += chunkSize) {
+    const chunk = list.slice(i, i + chunkSize);
+    const snapshot = chunk.map(e => [e.key, overridesCache[e.key] ? Object.assign({}, overridesCache[e.key]) : null]);
+    chunk.forEach(mergeIntoCache);
+    const now = new Date().toISOString();
+    const payload = chunk.map(e => Object.assign({ pokemon_index: e.key, updated_at: now, user_id: userId }, e.fields));
+    updateSyncStatus('Saving forms… ' + Math.min(i + chunk.length, list.length) + ' of ' + list.length, 'ok');
+    const res = await supabaseFetch('POST', 'pokemon_overrides', payload);
+    if (res === null) {
+      snapshot.forEach(([k, prev]) => { if (prev) overridesCache[k] = prev; else delete overridesCache[k]; });
+      chunk.forEach(e => failed.push(e.key));
+    } else {
+      chunk.forEach(e => saved.push(e.key));
+    }
+  }
+  updateSyncStatus(failed.length
+    ? '⚠ Saved ' + saved.length + ' forms, ' + failed.length + ' failed — not saved'
+    : '✓ Saved — ' + Object.keys(overridesCache).length + ' overrides',
+  failed.length ? 'warn' : 'ok');
+  return { saved, failed, offline: false };
+}
+
 // Save a user-authored nick override with an optimistic local update + rollback.
 //   nick === null/undefined → clears the override (suggested nick returns)
 //   nick === ''             → a real override meaning "no nick"

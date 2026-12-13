@@ -2779,6 +2779,22 @@ function toggleOverride(idx) {
   else console.warn('toggleOverride: no row found for', idx);
 }
 
+// Rebuild a Pokémon's nick after an override changed it (shiny/dmax/gmax/form). Shared by
+// setOverride and the #162 forms import so this logic exists once.
+// #118: this used to be hand-rolled inside setOverride and lacked the keepThreshold guard in
+// resolveNickSlot() — a Lucky/Shiny with only a tentative (sub-90%) league slot rendered the
+// real league nick instead of falling through to the Ⓡ holding nick. resolveNickSlot() is the
+// single source of truth (analyse.js) — use it, not a copy.
+function rebuildOverrideNick(p) {
+  const ns = resolveNickSlot(p);
+  const suggested = buildNickname(p, ns);
+  // Re-apply any nick override on top of the recomputed suggested nick so toggling
+  // shiny/dmax/etc. (or importing a form) doesn't silently discard a user's custom nick.
+  const ovNick = (typeof overridesCache !== 'undefined') ? overridesCache[p.stableKey] : null;
+  if (typeof applyNickOverride === 'function') applyNickOverride(p, ovNick, suggested);
+  else p.nickname = suggested;
+}
+
 function setOverride(idx, field, value) {
   const p = allPokemon.find(x => x.stableKey === idx);
   if (!p) { console.warn('setOverride: no pokemon found for stableKey', idx); return; }
@@ -2826,18 +2842,7 @@ function setOverride(idx, field, value) {
       ? [...new Set([...(p.slots||[]), 'dynamax'])] : (p.slots||[]).filter(s => s !== 'dynamax');
     if (field === 'is_gigantamax') p.slots = value
       ? [...new Set([...(p.slots||[]), 'gigantamax'])] : (p.slots||[]).filter(s => s !== 'gigantamax');
-    // #118: this used to hand-roll its own slot→nick resolution, which lacked the
-    // keepThreshold guard in resolveNickSlot() — a Lucky/Shiny with only a tentative
-    // (sub-90%) league slot rendered the real league nick instead of falling through
-    // to the Ⓡ holding nick the instant you ticked a checkbox here. getNickSlot() is
-    // the single source of truth (analyse.js resolveNickSlot) — use it, not a copy.
-    const ns = resolveNickSlot(p);
-    const suggested = buildNickname(p, ns);
-    // Re-apply any nick override on top of the recomputed suggested nick so toggling
-    // shiny/dmax/etc. doesn't silently discard a user's custom nick.
-    const ovNick = (typeof overridesCache !== 'undefined') ? overridesCache[p.stableKey] : null;
-    if (typeof applyNickOverride === 'function') applyNickOverride(p, ovNick, suggested);
-    else p.nickname = suggested;
+    rebuildOverrideNick(p);
   }
   // Re-render this row so star colour, nick, and decision badge update immediately
   const tr = document.querySelector(`tr[data-idx="${p.idx}"]`);
@@ -2869,6 +2874,121 @@ function setOverride(idx, field, value) {
   updateSyncStatus('Saving...', 'ok');
   // Update summary counts
   if (allPokemon.length) renderSummary(allPokemon);
+}
+
+// ═══════════════════════════════════════════════
+// #162 IMPORT FORMS FILE — bulk-apply `stable_key,special_form` from a CSV
+// ═══════════════════════════════════════════════
+// Planning (match/validate/bucket) is the pure planFormsImport() in data.js; the bulk write is
+// saveOverridesBulk() in supabase.js; the nick goes through rebuildOverrideNick() — the same
+// path setOverride uses. Nothing here copies a form list or nick logic.
+let formsImportRecords = null, formsImportFileName = '', formsImportBusy = false;
+
+function openFormsImport(){
+  if(!allPokemon.length){alert('Load your collection first');return;}
+  const inp=document.getElementById('formsFileInput');
+  if(inp){inp.value='';inp.click();}
+}
+
+function handleFormsFile(file){
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    formsImportRecords=parseCSV(String(e.target.result||''));
+    formsImportFileName=file.name||'';
+    const cb=document.getElementById('formsImportOverwrite');
+    if(cb) cb.checked=false; // default OFF every time a file is chosen
+    renderFormsImportPreview();
+    document.getElementById('forms-import-modal').classList.add('open');
+  };
+  reader.readAsText(file);
+}
+
+function formsImportPlan(){
+  const overwrite=!!document.getElementById('formsImportOverwrite')?.checked;
+  return planFormsImport(formsImportRecords||[], allPokemon, {overwrite});
+}
+
+function formsImportSection(title, items, fmt, open){
+  if(!items.length) return '';
+  return `<details class="forms-import-bucket"${open?' open':''}><summary>${esc(title)} (${items.length})</summary>`+
+    `<ul>${items.map(i=>`<li>${fmt(i)}</li>`).join('')}</ul></details>`;
+}
+
+function renderFormsImportPreview(){
+  const plan=formsImportPlan();
+  const body=document.getElementById('forms-import-body');
+  const sub=document.getElementById('forms-import-sub');
+  const btn=document.getElementById('formsImportConfirm');
+  btn.style.display='';
+  const cancel=document.getElementById('formsImportCancel'); if(cancel) cancel.textContent='Cancel';
+  sub.textContent=(formsImportFileName?formsImportFileName+' · ':'')+plan.totalRows+' rows';
+  if(plan.error||!plan.totalRows){
+    body.innerHTML=`<div class="pv-modal-empty">${esc(plan.error||'No rows found in this file.')}</div>`;
+    btn.disabled=true; btn.textContent='Nothing to do';
+    return;
+  }
+  const who=i=>`${esc(i.name)} CP${esc(i.cp)}`;
+  const key=i=>`<span class="forms-import-key">${esc(i.key)}</span>`;
+  body.innerHTML=
+    `<div class="forms-import-counts">`+
+      `<span>Will be set <strong>${plan.toSet.length}</strong></span>`+
+      `<span>Already has a form <strong>${plan.alreadySet.length}</strong></span>`+
+      `<span>Already this form <strong>${plan.unchanged.length}</strong></span>`+
+      `<span>Rejected <strong>${plan.invalid.length}</strong></span>`+
+      `<span>Not found <strong>${plan.notFound.length}</strong></span>`+
+      `<span>Duplicate keys <strong>${plan.duplicates.length}</strong></span>`+
+    `</div>`+
+    (plan.toSet.length?'':`<div class="pv-modal-empty">Nothing to do — every matching Pokémon already has its form${plan.alreadySet.length?' (or has a different form you set; tick the box to overwrite)':''}.</div>`)+
+    formsImportSection('Will be set', plan.toSet, i=>`${who(i)} → <strong>${esc(i.form)}</strong>${i.current?` <span class="forms-import-was">(was ${esc(i.current)})</span>`:''}`, true)+
+    formsImportSection('Already has a form — skipped', plan.alreadySet, i=>`${who(i)}: has ${esc(i.current)}, file says ${esc(i.form)}`)+
+    formsImportSection('Already this form — no change', plan.unchanged, i=>`${who(i)}: ${esc(i.form)}`)+
+    formsImportSection('Rejected — form not valid for that Pokémon', plan.invalid, i=>`${who(i)}: “${esc(i.form)}” — ${esc(i.reason)} (line ${i.line})`, true)+
+    formsImportSection('Key not found in your collection', plan.notFound, i=>`${key(i)} → ${esc(i.form)} (line ${i.line})`)+
+    formsImportSection('Duplicate keys — last one wins', plan.duplicates, i=>`${key(i)} ×${i.count} → ${esc(i.form)}`);
+  btn.disabled=!plan.toSet.length||formsImportBusy;
+  btn.textContent=plan.toSet.length?`Set ${plan.toSet.length} form${plan.toSet.length===1?'':'s'}`:'Nothing to do';
+}
+
+async function confirmFormsImport(){
+  if(formsImportBusy) return;
+  const plan=formsImportPlan();
+  if(!plan.toSet.length) return;
+  formsImportBusy=true;
+  const btn=document.getElementById('formsImportConfirm');
+  btn.disabled=true; btn.textContent='Saving…';
+  const byKey=new Map(allPokemon.map(p=>[p.stableKey,p]));
+  const prev=new Map(), entries=[];
+  plan.toSet.forEach(it=>{
+    const p=byKey.get(it.key); if(!p) return;
+    prev.set(it.key,{specialForm:p.specialForm,vivillonPattern:p.vivillonPattern,nickname:p.nickname,
+      suggestedNickname:p.suggestedNickname,nickOverridden:p.nickOverridden});
+    // #48 Q2 lock-step: both fields, same as setOverride
+    p.specialForm=it.form; p.vivillonPattern=it.form;
+    rebuildOverrideNick(p);
+    entries.push({key:it.key,fields:{special_form:it.form,vivillon_pattern:it.form}});
+  });
+  let res;
+  try { res=await saveOverridesBulk(entries); }
+  catch(e){ res={saved:[],failed:entries.map(e2=>e2.key)}; }
+  // Roll back the local change for any row whose save failed, so the screen matches the cloud.
+  res.failed.forEach(k=>{const p=byKey.get(k),s=prev.get(k); if(p&&s) Object.assign(p,s);});
+  formsImportBusy=false;
+  // One re-render at the end (rows, nicks, form tags, summary) — not per row.
+  if(typeof applyFilters==='function') applyFilters();
+  if(allPokemon.length) renderSummary(allPokemon);
+  const failedItems=plan.toSet.filter(i=>res.failed.includes(i.key));
+  const body=document.getElementById('forms-import-body');
+  body.innerHTML=`<div class="forms-import-result">Set <strong>${res.saved.length}</strong> form${res.saved.length===1?'':'s'}${res.offline?' (saved on this device only — not signed in to the cloud)':''}.`+
+    (failedItems.length?` <span class="forms-import-failed">${failedItems.length} could not be saved and were left unchanged.</span>`:'')+`</div>`+
+    formsImportSection('Not saved', failedItems, i=>`${esc(i.name)} CP${esc(i.cp)} → ${esc(i.form)}`, true);
+  btn.style.display='none';
+  const cancel=document.getElementById('formsImportCancel'); if(cancel) cancel.textContent='Close';
+}
+
+function closeFormsImport(){
+  document.getElementById('forms-import-modal').classList.remove('open');
+  formsImportRecords=null; formsImportFileName='';
 }
 
 async function clearOverride(idx) {
@@ -3293,6 +3413,7 @@ window.addEventListener('load', async () => {
 
 document.getElementById('fileInput').addEventListener('change',e=>{if(e.target.files[0])handleFile(e.target.files[0]);});
 document.getElementById('csvFileInput')?.addEventListener('change',e=>{if(e.target.files[0])handleFile(e.target.files[0]);});
+document.getElementById('formsFileInput')?.addEventListener('change',e=>{if(e.target.files[0])handleFormsFile(e.target.files[0]);});
 document.getElementById('tryOwnInput')?.addEventListener('change',e=>{
   const f=e.target.files[0];
   if(!f) return;
