@@ -47,7 +47,7 @@ Full Jest suite: **54 suites passed; 998 passed, 39 skipped (personal-fixture `i
 
 ## PR URL
 
-See HANDOFF.md (PR opened from `feature/issue-163-pikachu-costumes`).
+https://github.com/mariellen/pokevault/pull/164
 
 ## Deviations
 

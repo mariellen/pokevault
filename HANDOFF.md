@@ -18,7 +18,7 @@ Pikachu-only: Pichu/Raichu keep their own lists. No other copy of the list exist
 logic keys off species, so the new costumes are keepers once set. Full suite green (998 passed,
 39 skipped). Prereq for #162 (forms import).
 **Owner:** YOU
-**Next action:** Review and merge PR_URL_163 once CI is green, then open a Pikachu's form dropdown
+**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/164 once CI is green, then open a Pikachu's form dropdown
 and check the ten new costumes are there. See `reviews/issue-163-pikachu-costumes-impl-summary.md`.
 _Updated: 13 Dec 2026_
 
