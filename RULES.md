@@ -922,11 +922,22 @@ modal at that group.
 cyan). One helper in `app.js`, `cullDeletableCount(fam)`, drives the row sort, the 🗑 number on
 each row and the "N potential deletes/trades" subtitle total, so they always agree.
 
-**Deletable** = unstarred (`!isFavorite`), not an ML placeholder, and `decision` of `trade` or
-`review`. Not counted: gold-starred keepers (including expensive-winner golds), forced keeps
-(lucky, hundo, shiny — all `decision: 'keep'`), `protected`, ML placeholders, and **red-starred
-members** (`isFavorite && !suggestStar`). Red is left out deliberately for now because red stars
-aren't cleared routinely yet; revisit and include them once they are.
+**Deletable** (rule changed 13 Dec 2026 on #160) = "shows no star", matching the real workflow of
+deleting everything unstarred after a scan and reviewing collections separately. A member counts
+when ALL of these hold:
+1. Its **displayed star is none** — the same effective value `starCell()` uses
+   (`isMlPlaceholder ? 'grey' : (starType || 'none')`). So gold, green, blue, cyan, red, grey
+   (ML placeholder / collection keeper), purple visibility, shiny, swirl and formset members never
+   count.
+2. It is **not a collection member**: not in the `collection` slot, and not an untagged
+   `COLLECTION_SETS` species (`isUntaggedCollectionSpecies()` in `analyse.js`, the same check that
+   gives "Collection species — set pattern in override panel").
+3. It is **not a forced keep**: `decision` is not `keep` (lucky, hundo, shiny with a slot; a
+   lucky non-winner shows no star but is still a keep) and not `protected`.
+
+Trade vs review no longer matters: an unstarred review member counts. **Red-starred members**
+still don't count (they show a star). That is deliberate for now; the star rules will be revisited
+later.
 
 **Order:** most deletable first (`sortCullFamilies()`), ties alphabetical by `primaryName`.
 Practical Mode and the search box filter after sorting, which doesn't change the order.

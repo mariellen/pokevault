@@ -2187,19 +2187,28 @@ function clearDexSelection(){
 // #160 — the ONE "deletable" count for the Cull modal. It drives the row sort, the 🗑 number on
 // each row and the subtitle total, so the three can never disagree. Keep it here only; don't
 // copy it into render.js.
-// Deletable = unstarred (!isFavorite), not an ML placeholder, and decision 'trade' or 'review'.
-// That leaves out starred keepers (gold, including expensive-winner golds), forced keeps
-// (lucky, hundo and shiny all end up with decision 'keep'), 'protected', and ML placeholders.
-// Red-starred members (isFavorite && !suggestStar) are DELIBERATELY NOT counted for now:
-// Mariellen isn't in the habit of clearing red stars yet (decision on #160, Dec 2026). Revisit
-// and include them once she is. This is intentional, not a bug: don't "fix" it without that
-// decision.
+// Deletable (decision on #160, 13 Dec 2026) = "shows no star": after a scan Mariellen deletes
+// everything with no star, and reviews collections separately. A member is deletable when ALL hold:
+//  1. its DISPLAYED star is none — the same effective value starCell() uses
+//     (isMlPlaceholder → grey, else starType||'none'). That leaves out gold, green, blue, cyan,
+//     red, grey (ML placeholder / collection keeper), purple 'visibility', shiny, swirl, formset.
+//  2. it is not a collection member: not in the 'collection' slot, and not an untagged
+//     COLLECTION_SETS species (isUntaggedCollectionSpecies, shared with analyse.js).
+//  3. it is not a forced keep: decision 'keep' (lucky, hundo, shiny with a slot — note
+//     luckyNonWinner shows no star but is a keep, so rule 1 alone isn't enough) or 'protected'.
+// Trade vs review no longer matters; an unstarred review member counts.
+// Red-starred members are DELIBERATELY NOT counted for now (rule 1 drops them because they show
+// a star): Mariellen isn't in the habit of clearing red stars yet and will revisit the star rules
+// herself. This is intentional, not a bug: don't "fix" it without that decision.
 function cullDeletableCount(fam){
-  return fam.members.filter(p=>
-    !p.isFavorite &&                                   // excludes gold AND red stars (see above)
-    !p.isMlPlaceholder &&
-    (p.decision==='trade'||p.decision==='review')       // excludes keep (lucky/hundo/shiny) + protected
-  ).length;
+  return fam.members.filter(p=>{
+    const shownStar=p.isMlPlaceholder ? 'grey' : (p.starType||'none');   // same as starCell()
+    if(shownStar!=='none') return false;                                 // any star, red included
+    if((p.slots||[]).includes('collection')) return false;
+    if(typeof isUntaggedCollectionSpecies==='function' && isUntaggedCollectionSpecies(p)) return false;
+    if(p.decision==='keep'||p.decision==='protected') return false;     // lucky/hundo/shiny keeps
+    return true;
+  }).length;
 }
 
 // #160 — biggest clean-up wins first; ties broken alphabetically by primaryName so the order is

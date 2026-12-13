@@ -1,13 +1,17 @@
 'use strict';
 // Loads cullDeletableCount()/sortCullFamilies() (#160) out of app.js into a
-// Node-testable scope. Same technique as filter-sort-loader.js: app.js is a browser classic
+// Node-testable scope, together with config/data/base-stats/analyse so the REAL
+// isUntaggedCollectionSpecies()/COLLECTION_SETS are used (no hard-coded species list). Same technique as filter-sort-loader.js: app.js is a browser classic
 // script with DOM side-effects at the bottom, so we shim document/window/etc. so the
 // top-level executes harmlessly, then return only the pure functions under test.
 
 const fs = require('fs');
 const path = require('path');
 
-const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'app.js'), 'utf8');
+const jsDir = path.join(__dirname, '..', 'js');
+const read = name => fs.readFileSync(path.join(jsDir, name), 'utf8');
+const src = ['config.js', 'data.js', 'pokemon_go_base_stats.js', 'analyse.js', 'app.js']
+  .map(read).join('\n\n');
 
 function buildStubEl() {
   return {
@@ -42,7 +46,8 @@ function load() {
   const { documentShim, windowShim, localStorageShim, navigatorShim, historyShim } = makeEnv();
   const factory = new Function(
     'document', 'window', 'localStorage', 'navigator', 'history',
-    src + '\nreturn { cullDeletableCount, sortCullFamilies };'
+    'const overridesCache = {};\n' + src +
+    '\nreturn { cullDeletableCount, sortCullFamilies, isUntaggedCollectionSpecies };'
   );
   return factory(documentShim, windowShim, localStorageShim, navigatorShim, historyShim);
 }
