@@ -25,6 +25,8 @@ function extractFn(src, signature) {
 }
 
 const setOverrideSrc = extractFn(read('app.js'), 'function setOverride(idx, field, value)');
+// #162: setOverride's nick rebuild moved to a shared helper (also used by the forms import).
+const rebuildNickSrc = extractFn(read('app.js'), 'function rebuildOverrideNick(p)');
 
 const combined = [
   read('config.js'),
@@ -32,6 +34,7 @@ const combined = [
   read('pokemon_go_base_stats.js'),
   read('analyse.js'),
   read('render.js'),
+  rebuildNickSrc,
   setOverrideSrc,
 ].join('\n\n');
 

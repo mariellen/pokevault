@@ -215,6 +215,65 @@ const FORM_DROPDOWNS = {
 const FORM_STRING_ALIASES = { 'Poke Ball': 'Poké Ball', 'Pokéball': 'Poké Ball' };
 function normalizeFormString(s) { return (s && FORM_STRING_ALIASES[s]) || s; }
 
+// #162 — Import forms file. Pure planner (no DOM, no network): takes the rows of a
+// `stable_key,special_form` CSV (already split into header-keyed objects by app.js parseCSV,
+// which handles BOM + CRLF) and the in-memory collection, and returns the preview buckets.
+// Matching is on the post-processing `p.stableKey` (RULES.md §11), never on raw CSV values.
+// Validation is per Pokémon against its own FORM_DROPDOWNS[p.name] list — unknown strings are
+// rejected, never added. 'Unknown'/blank count as "no form set" (same as the Set Forms modal,
+// #89); 'None' is a real, confirmed answer and counts as set.
+const FORMS_IMPORT_KEY_COL = 'stable_key';
+const FORMS_IMPORT_FORM_COL = 'special_form';
+function formsImportCurrentForm(p) {
+  const cur = normalizeFormString(p.specialForm || p.vivillonPattern || '');
+  return cur && cur !== 'Unknown' ? cur : '';
+}
+function planFormsImport(records, pokemon, opts = {}) {
+  const overwrite = !!opts.overwrite;
+  const plan = {
+    error: '', totalRows: 0,
+    toSet: [], alreadySet: [], unchanged: [], invalid: [], notFound: [], duplicates: [],
+  };
+  const rows = Array.isArray(records) ? records : [];
+  // Column lookup is case-insensitive; any other columns (cp, look, confidence…) are ignored.
+  const colOf = (rec, want) => Object.keys(rec).find(k => k.replace(/^\uFEFF/, '').trim().toLowerCase() === want);
+  if (rows.length && (!colOf(rows[0], FORMS_IMPORT_KEY_COL) || !colOf(rows[0], FORMS_IMPORT_FORM_COL))) {
+    plan.error = 'The file needs a header row with stable_key and special_form columns.';
+    return plan;
+  }
+  // Duplicate keys: last one wins (warned).
+  const lastByKey = new Map();
+  const seenCount = new Map();
+  rows.forEach((rec, i) => {
+    const key = String(rec[colOf(rec, FORMS_IMPORT_KEY_COL)] || '').trim();
+    const form = normalizeFormString(String(rec[colOf(rec, FORMS_IMPORT_FORM_COL)] || '').trim());
+    if (!key) return; // blank key line — nothing to match
+    plan.totalRows++;
+    seenCount.set(key, (seenCount.get(key) || 0) + 1);
+    lastByKey.set(key, { key, form, line: i + 2 }); // +2: header is line 1
+  });
+  seenCount.forEach((n, key) => {
+    if (n > 1) plan.duplicates.push({ key, count: n, form: lastByKey.get(key).form });
+  });
+  const byKey = new Map((pokemon || []).map(p => [p.stableKey, p]));
+  lastByKey.forEach(({ key, form, line }) => {
+    const p = byKey.get(key);
+    if (!p) { plan.notFound.push({ key, form, line }); return; }
+    const list = (typeof FORM_DROPDOWNS !== 'undefined' && FORM_DROPDOWNS[p.name]) || null;
+    const item = { key, name: p.name, cp: p.cp, form, line, current: formsImportCurrentForm(p) };
+    // 'Unknown' is the dropdown's "not identified yet" placeholder, not an answer — an import
+    // must never set it (and with overwrite on it would wipe a real form), so it's rejected too.
+    if (!form) { plan.invalid.push(Object.assign(item, { reason: 'blank' })); return; }
+    if (!list) { plan.invalid.push(Object.assign(item, { reason: 'no form list for this species' })); return; }
+    if (form === 'Unknown') { plan.invalid.push(Object.assign(item, { reason: 'Unknown is not a form' })); return; }
+    if (!list.includes(form)) { plan.invalid.push(Object.assign(item, { reason: 'not in the list for this species' })); return; }
+    if (item.current === form) { plan.unchanged.push(item); return; }
+    if (item.current && !overwrite) { plan.alreadySet.push(item); return; }
+    plan.toSet.push(item);
+  });
+  return plan;
+}
+
 // #155: real-form species — Pokégenie EXPORTS these in the CSV `Form` column (unlike
 // FORM_DROPDOWNS species below, which Mariellen tags herself via the Set Forms modal, or
 // COLLECTION_SETS further down, the trackable subset of FORM_DROPDOWNS). Used only for dex
