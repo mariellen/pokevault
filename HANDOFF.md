@@ -1,5 +1,5 @@
 # PokéVault Handoff
-_Last updated: 13 Dec 2026_
+_Last updated: 14 Dec 2026_
 
 > **How to use this file**
 > Open this whenever you come back to PokéVault.
@@ -9,6 +9,20 @@ _Last updated: 13 Dec 2026_
 ---
 
 ## 🔴 NEEDS YOU NOW
+
+### Keepers refresh after a form change (#167, v3.5.97)
+**Status:** PR open from `feature/167-forms-refresh-keepers`. After 📥 Import Forms (and a single
+form pick in 🎨 Set Forms, debounced 300 ms) the app re-runs `analyse()` on the rows it last ran on,
+so per-form keepers (grey/green star, `RaichuⓇ{IV%}`, Master slot stripped, members demoted) appear
+without a reload. Open families/panels, page and scroll are kept. Also fixed
+`applyOverridesToPokemon()` overwriting a collection keeper's nick with the holding nick on load.
+Full Jest suite green (1032 passed); e2e runs in CI.
+**Owner:** YOU
+**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/168 once CI is green, then
+import a costume file and check the best Pikachu of each costume shows its grey/green star and
+`RaichuⓇ{IV%}` straight away. If #166 merges first, this needs a rebase and the next version number.
+See `reviews/issue-167-forms-refresh-keepers-impl-summary.md`.
+_Updated: 14 Dec 2026_
 
 ### Import forms file (#162, v3.5.96)
 **Status:** PR open from `feature/issue-162-import-forms-file`. New 📥 Import Forms button (next
