@@ -2707,6 +2707,7 @@ function processCloudRows(rows) {
   setTimeout(()=>{
     try {
       const result = analyse(csvRows);
+      lastAnalysedRows = csvRows; // #167: kept so a form change can re-run analyse()
       allPokemon = result.pokemon;
       families = result.families;
       filteredFamilies = families.slice();
@@ -2777,6 +2778,51 @@ function toggleOverride(idx) {
   const row = document.getElementById('ov-'+idx);
   if (row) row.style.display = row.style.display === 'none' ? '' : 'none';
   else console.warn('toggleOverride: no row found for', idx);
+}
+
+// ═══════════════════════════════════════════════
+// #167 RE-ANALYSE AFTER A FORM CHANGE
+// ═══════════════════════════════════════════════
+// Per-form collection keepers (#64/#83 — the grey/green star, `RaichuⓇ{IV%}`, the stripped Master
+// slot, the demoted family members) are only computed inside analyse()'s family pass. A form set
+// by the 📥 Import Forms file or the Set Forms modal used to update only that Pokémon's nick, so
+// keepers stayed stale until a reload. analyse() already derives everything from overridesCache,
+// so we keep the rows it last ran on and re-run it — the result is exactly what a reload gives.
+// It is a whole-collection run (cross-family passes such as stable-key dedupe and shiny
+// reconcile make a per-family re-run unsafe); ~0.2–0.4 s for 6,000 rows in Node.
+let lastAnalysedRows = null, reanalyseTimer = null;
+const REANALYSE_DEBOUNCE_MS = 300;
+
+function reanalyseCollection() {
+  clearTimeout(reanalyseTimer); reanalyseTimer = null;
+  if (!lastAnalysedRows || loadInProgress) return false;
+  // Remember the view so the refresh doesn't collapse the family the user is working in.
+  const main = document.getElementById('main-content');
+  const openFams = main ? [...main.querySelectorAll('.family-card.open')].map(el => el.id) : [];
+  const openOvRows = main ? [...main.querySelectorAll('tr.override-row')].filter(r => r.style.display !== 'none').map(r => r.id) : [];
+  const keepPage = page;
+  const scrollY = (typeof window !== 'undefined' && window.scrollY) || 0;
+  // Same steps as a CSV/cloud load: analyse → nick convention → overrides on top.
+  const result = analyse(lastAnalysedRows);
+  allPokemon = result.pokemon; families = result.families; filteredFamilies = families.slice();
+  mergeCandidateKeys = new Set(findMergeCandidates(families).flatMap(c => c.members.map(m => m.stableKey)));
+  if (currentNickConvention !== 'pvpvault') allPokemon.forEach(p => { p.nickname = buildNickname(p, getNickSlot(p), currentNickConvention); });
+  if (typeof applyOverridesToPokemon === 'function') applyOverridesToPokemon();
+  renderSummary(allPokemon);
+  applyFilters(); // re-filter: a keeper moving can change which families match the decision filter
+  const totalPages = Math.max(1, Math.ceil(filteredFamilies.length / PER_PAGE));
+  if (keepPage > 1) { page = Math.min(keepPage, totalPages); renderPage(); }
+  openFams.forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('open'); });
+  openOvRows.forEach(id => { const el = document.getElementById(id); if (el) el.style.display = ''; });
+  if (scrollY && typeof window !== 'undefined' && window.scrollTo) window.scrollTo(0, scrollY);
+  return true;
+}
+
+// Debounced form of the above for single-Pokémon form edits, so picking forms one after another
+// in the Set Forms modal runs analyse() once, not once per pick.
+function scheduleReanalyse() {
+  clearTimeout(reanalyseTimer);
+  reanalyseTimer = setTimeout(reanalyseCollection, REANALYSE_DEBOUNCE_MS);
 }
 
 // Rebuild a Pokémon's nick after an override changed it (shiny/dmax/gmax/form). Shared by
@@ -2874,6 +2920,10 @@ function setOverride(idx, field, value) {
   updateSyncStatus('Saving...', 'ok');
   // Update summary counts
   if (allPokemon.length) renderSummary(allPokemon);
+  // #167: a form change can make/steal/lose a per-form keeper, which only analyse() computes.
+  // saveOverride has already written overridesCache (synchronously, before its await), so the
+  // re-run sees the new form.
+  if (field === 'special_form' || field === 'vivillon_pattern') scheduleReanalyse();
 }
 
 // ═══════════════════════════════════════════════
@@ -2974,9 +3024,15 @@ async function confirmFormsImport(){
   // Roll back the local change for any row whose save failed, so the screen matches the cloud.
   res.failed.forEach(k=>{const p=byKey.get(k),s=prev.get(k); if(p&&s) Object.assign(p,s);});
   formsImportBusy=false;
-  // One re-render at the end (rows, nicks, form tags, summary) — not per row.
-  if(typeof applyFilters==='function') applyFilters();
-  if(allPokemon.length) renderSummary(allPokemon);
+  // #167: re-run analyse() so per-form keepers, stars, decisions and nicks match a reload. It
+  // re-renders the list and summary itself. Fall back to a plain re-render + a reload hint only
+  // if there are no rows to re-run on.
+  const reanalysed=res.saved.length?reanalyseCollection():false;
+  if(!reanalysed){
+    if(typeof applyFilters==='function') applyFilters();
+    if(allPokemon.length) renderSummary(allPokemon);
+    if(res.saved.length) showToast('Forms saved — reload to refresh keepers and stars', 6000);
+  }
   const failedItems=plan.toSet.filter(i=>res.failed.includes(i.key));
   const body=document.getElementById('forms-import-body');
   body.innerHTML=`<div class="forms-import-result">Set <strong>${res.saved.length}</strong> form${res.saved.length===1?'':'s'}${res.offline?' (saved on this device only — not signed in to the cloud)':''}.`+
@@ -3268,6 +3324,7 @@ function handleFile(file){
         setTimeout(()=>{
           try{
             console.time('analyse'); const result=analyse(rows); console.timeEnd('analyse');
+            lastAnalysedRows=rows; // #167: kept so a form change can re-run analyse()
             allPokemon=result.pokemon;families=result.families;filteredFamilies=families.slice();
             mergeCandidateKeys=new Set(findMergeCandidates(families).flatMap(c=>c.members.map(m=>m.stableKey)));
             if(currentNickConvention!=='pvpvault') allPokemon.forEach(p=>{p.nickname=buildNickname(p,getNickSlot(p),currentNickConvention);});
