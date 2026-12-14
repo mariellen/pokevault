@@ -542,6 +542,27 @@ offline screen-recording scanner (Pokégenie doesn't export costumes); works for
 - Pure planner: `planFormsImport(records, pokemon, {overwrite})` in `data.js`; tests in
   `tests/forms-import.test.js` and `tests/e2e/forms-import.spec.js`.
 
+### Keepers refresh after a form change (#167, v3.5.97)
+Per-form collection keepers (#64/#83: grey/green star, `RaichuⓇ{IV%}`, Master slot stripped,
+other members demoted) are only computed inside `analyse()`'s family pass. A form change now
+re-runs it, so keepers, stars, decisions and nicks match a reload without one.
+- **How:** the rows `analyse()` last ran on (CSV upload or cloud load) are kept in
+  `lastAnalysedRows`; `reanalyseCollection()` (`app.js`) re-runs `analyse()` on them (it reads the
+  form from `overridesCache`), then the same steps as a load: nick convention,
+  `applyOverridesToPokemon()`, summary and list re-render. It is a whole-collection run, not a
+  per-family one (stable-key de-dup and shiny reconcile cross families); ~0.2–0.4 s for 6,000 rows.
+- **When:** after a 📥 Import Forms confirm that saved at least one form (immediately), and after a
+  single `setOverride` of `special_form`/`vivillon_pattern` (Set Forms modal, override panel),
+  debounced 300 ms so quick picks run it once. Other override fields don't trigger it. Skipped
+  while a collection load is in progress. If there are no rows to re-run on, the import falls back
+  to a plain re-render plus a "reload to refresh keepers" toast.
+- **View kept:** open families, open override panels, the page and the scroll position are restored
+  after the re-render.
+- **Keeper nick survives overrides:** `applyOverridesToPokemon()` no longer recomputes the nick of a
+  Pokémon with the `collection_keep` slot from a form override. `resolveNickSlot()` has no collection
+  branch, so the recompute replaced `RaichuⓇ89` with the holding nick (`Pikachu89m`). A user nick
+  override on the keeper still wins.
+
 ### Forms in the dex (#155, v3.5.93)
 
 Two kinds of forms, two lists — never merge them:
@@ -1055,7 +1076,7 @@ survives every earlier nick reassignment.
 > **Known bug (both engines):** `is_shiny` set via override is applied *after* the nickname
 > is built, so the shiny `※` can be missing from the derived nick until re-derivation.
 
-### Startup / load sequence (#166, v3.5.97)
+### Startup / load sequence (#166, v3.5.98)
 
 On page open the app shows one **"Loading your collection from cloud…"** state (progress bar,
 page count) in place of the import drop zone. This is set as soon as app.js runs, before

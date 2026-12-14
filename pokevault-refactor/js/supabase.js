@@ -475,7 +475,10 @@ function applyOverridesToPokemon() {
     // Recompute the suggested nick when a nick-affecting flag changed, then apply
     // the user-authored nick override (if any) on top of it.
     let suggested = (p.suggestedNickname !== undefined) ? p.suggestedNickname : p.nickname;
-    if (nickAffected) {
+    // #167: a per-form collection keeper's nick (RaichuⓇ89) is built by analyse()'s family pass
+    // from this same form override. resolveNickSlot() has no collection branch, so recomputing
+    // here would overwrite it with the review holding nick (Pikachu89m). Keep analyse()'s nick.
+    if (nickAffected && !(p.slots || []).includes('collection_keep')) {
       if (typeof buildNickname === 'function' && typeof getNickSlot === 'function') {
         suggested = buildNickname(p, getNickSlot(p));
       }

@@ -38,6 +38,7 @@ const SHIMS = `
   const SUPABASE_URL = 'http://test';
   let allPokemon=[], families=[], filteredFamilies=[];
   let mergeCandidateKeys=new Set();
+  let page = 1; const PER_PAGE = 20;   // render.js globals read by #167's reanalyseCollection
 `;
 
 /**

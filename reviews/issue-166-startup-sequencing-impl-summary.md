@@ -26,8 +26,9 @@
   - The loading state is shown as soon as app.js runs (before `window.load`); the load handler
     is wrapped so it always ends on the dashboard, the import screen or an error.
   - `handleFile()` waits (capped) for an in-flight overrides load before `analyse()`.
-  - `recordAnalyse()` / `reanalyseWithLateOverrides()` keep the rows only while overrides are
-    still missing, then drop them.
+  - `recordAnalyse()` notes whether overrides had loaded when `analyse()` ran;
+    `reanalyseWithLateOverrides()` re-runs it through #167's `reanalyseCollection()` (same rows,
+    keeps open families, page and scroll) when they arrive late.
   - Banner: `checkForIncompleteSave()` reads the latest session of any status and skips it
     unless it is `in_progress`/`failed`, and skips when the collection just loaded is ≥90% of
     `total_records`. `clearIncompleteWarningIfHealthy()` now also clears `failed` sessions.
@@ -35,7 +36,7 @@
 - **`pokevault-refactor/index.html`** — `#cloudLoadBtn` relabelled "☁ Retry loading from cloud"
   and no longer a `.cloud-btn` (signed-out visitors can read the cloud collection, so their Retry
   must not be disabled by `disableCloudButtons`). "Import your own CSV" button gets
-  `id="tryOwnBtn"`. v3.5.96 → v3.5.97.
+  `id="tryOwnBtn"`. v3.5.96 → v3.5.97, then v3.5.98 after #167 took v3.5.97.
 - **Tests**
   - `tests/startup-sequencing.test.js` (new, 15 tests) + `tests/startup-sequencing-loader.js`
     (loads supabase.js + app.js together; mocked network and engine; timers scaled ÷1000):
@@ -62,8 +63,8 @@ https://github.com/mariellen/pokevault/pull/169
 
 ## Test results
 
-Full Jest suite: **56 suites passed; 1036 passed, 39 skipped (personal-fixture skips), 1 todo,
-0 failed.** The Playwright spec couldn't run in this session (browser download blocked); it runs
+Full Jest suite (after merging main with #167): **57 suites passed; 1047 passed, 39 skipped
+(personal-fixture skips), 1 todo, 0 failed.** The Playwright spec couldn't run in this session (browser download blocked); it runs
 in the E2E check on the PR.
 
 ## Deviations / notes
