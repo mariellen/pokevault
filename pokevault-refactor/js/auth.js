@@ -85,7 +85,8 @@ function setLoggedIn(user) {
 
 function setLoggedOut() {
   // Clear any loaded collection so a subsequent sign-in doesn't briefly show the previous user's data
-  if (typeof overridesCache !== 'undefined') overridesCache = {};
+  if (typeof resetOverridesState === 'function') resetOverridesState();
+  else if (typeof overridesCache !== 'undefined') overridesCache = {};
   if (typeof allPokemon !== 'undefined' && allPokemon.length > 0) {
     allPokemon = []; filteredFamilies = []; families = [];
     const mc = document.getElementById('main-content');

@@ -1,5 +1,5 @@
 # PokéVault Handoff
-_Last updated: 13 Dec 2026_
+_Last updated: 14 Dec 2026_
 
 > **How to use this file**
 > Open this whenever you come back to PokéVault.
@@ -9,6 +9,19 @@ _Last updated: 13 Dec 2026_
 ---
 
 ## 🔴 NEEDS YOU NOW
+
+### Startup sequencing (#166, v3.5.97)
+**Status:** PR open from `feature/issue-166-startup-sequencing`. On open the page now shows one
+"Loading your collection from cloud…" state instead of a live-looking but dead import box; the
+cloud button only appears as "☁ Retry loading from cloud" after a failed load; a second load can't
+start mid-load; `analyse()` waits for overrides (capped 10 s) and re-runs if they arrive late; the
+incomplete-save banner ignores superseded sessions and clears `failed` ones after a healthy load.
+Full Jest suite green; new Playwright test runs in CI.
+**Owner:** YOU
+**Next action:** Review and merge PR_URL once CI is green, then open the app on your phone and
+check you see the loading state (no drop zone) until the dashboard appears, and no stale banner.
+See `reviews/issue-166-startup-sequencing-impl-summary.md`.
+_Updated: 14 Dec 2026_
 
 ### Import forms file (#162, v3.5.96)
 **Status:** PR open from `feature/issue-162-import-forms-file`. New 📥 Import Forms button (next

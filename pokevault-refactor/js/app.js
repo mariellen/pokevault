@@ -76,6 +76,10 @@ let movesColumnVisible = false;
 // Load in progress — blocks CSV upload to prevent concurrent write to shared globals
 let loadInProgress = false;
 
+// #166: the visible import controls get a "disabled with a reason" state while a load
+// runs, instead of looking live but doing nothing.
+const LOAD_BUSY_TITLE = 'Loading your collection — please wait';
+
 function setLoadInProgress(active) {
   loadInProgress = active;
   ['fileInput','csvFileInput','tryOwnInput'].forEach(id=>{
@@ -84,6 +88,48 @@ function setLoadInProgress(active) {
   });
   const dz=document.getElementById('dropZone');
   if(dz) dz.style.pointerEvents=active?'none':'';
+  // Visible buttons that open the hidden file inputs, plus the cloud Retry button.
+  [['loadNewCsvBtn','Load new CSV'],['tryOwnBtn',''],['cloudLoadBtn','']].forEach(([id,idleTitle])=>{
+    const el=document.getElementById(id);
+    if(!el) return;
+    el.disabled=active;
+    el.title=active?LOAD_BUSY_TITLE:idleTitle;
+    el.style.opacity=active?'0.4':'';
+    el.style.cursor=active?'wait':'';
+  });
+}
+
+// #166: the collection rows the current allPokemon came from, and whether overrides had
+// loaded when analyse() ran. If overrides arrive later, reanalyseWithLateOverrides()
+// re-runs analyse() on these rows (the keeper pass needs them; a patch is not enough).
+let lastAnalyse = null;
+
+function recordAnalyse(rows) {
+  const hadOverrides = (typeof overridesLoadedOnce !== 'undefined') && overridesLoadedOnce;
+  lastAnalyse = { rows: hadOverrides ? null : rows, hadOverrides };
+}
+
+// Called by loadOverrides() (supabase.js) when it finishes with a collection on screen.
+// Returns true if it re-ran analyse(), so the caller skips the in-place patch.
+function reanalyseWithLateOverrides(overrideCount) {
+  if (!lastAnalyse || lastAnalyse.hadOverrides) return false;
+  if (loadInProgress) return false;   // a new load is about to replace this collection
+  const rows = lastAnalyse.rows;
+  lastAnalyse = { rows: null, hadOverrides: true };
+  if (!overrideCount || !rows) return false;
+  try {
+    const result = analyse(rows);
+    allPokemon = result.pokemon;
+    families = result.families;
+    filteredFamilies = families.slice();
+    mergeCandidateKeys = new Set(findMergeCandidates(families).flatMap(c=>c.members.map(m=>m.stableKey)));
+    if(currentNickConvention!=='pvpvault') allPokemon.forEach(p=>{p.nickname=buildNickname(p,getNickSlot(p),currentNickConvention);});
+    renderSummary(allPokemon); applyFilters();
+    return true;
+  } catch (err) {
+    console.error('reanalyseWithLateOverrides failed:', err);
+    return false;
+  }
 }
 
 // ═══════════════════════════════════════════════
@@ -2690,6 +2736,7 @@ function closeHundredModal(){
 // ═══════════════════════════════════════════════
 
 function processCloudRows(rows) {
+  lastCloudLoadCount = rows.length;  // #166: lets checkForIncompleteSave ignore a stale session
   // #41 — row→CSV reconstruction lives in supabase.js (cloudRowToCsvRow) so it is a pure,
   // unit-testable function and stays co-located with the inverse save mapping. It now also
   // restores Form (G/U/L) from evolved_form_* (previously hardcoded '' here, which dropped
@@ -2707,6 +2754,7 @@ function processCloudRows(rows) {
   setTimeout(()=>{
     try {
       const result = analyse(csvRows);
+      recordAnalyse(csvRows);
       allPokemon = result.pokemon;
       families = result.families;
       filteredFamilies = families.slice();
@@ -2729,7 +2777,9 @@ function processCloudRows(rows) {
         setCsvFilename(localStorage.getItem('pokevault_last_csv'));
         document.getElementById('searchBox').addEventListener('input',ev=>{searchTerm=ev.target.value.toLowerCase();applyFilters();trackSearchDebounced(searchTerm);document.getElementById('searchClear')?.classList.toggle('visible',ev.target.value.length>0);});
         document.getElementById('evoToggle').addEventListener('change',()=>applyFilters());
-        loadOverrides();
+        // #166: overrides were awaited before analyse(). Only fetch them now if they never
+        // arrived (offline / timed out); the late result then re-runs analyse().
+        if (!overridesLoadedOnce && !overridesLoadPromise) loadOverrides();
         clearIncompleteWarningIfHealthy(rows.length);
       },50);
     } catch(err) {
@@ -2739,31 +2789,63 @@ function processCloudRows(rows) {
   },80);
 }
 
-async function handleCloudLoad() {
-  setLoadInProgress(true);
-  const btn = document.getElementById('cloudLoadBtn');
-  const status = document.getElementById('cloud-load-status');
-  if (btn) { btn.disabled=true; btn.textContent='Loading...'; }
-  const rows = await loadCollectionFromCloud();
-  if (!rows) {
-    setLoadInProgress(false);
-    if (status) status.textContent = 'No cloud data found. Import a CSV first.';
-    if (btn) { btn.disabled=false; btn.textContent='☁ Load last collection from cloud'; }
-    return;
-  }
-  processCloudRows(rows);
+// ─── Startup cloud load (#166) ───────────────────────
+// One clear "Loading your collection from cloud…" state replaces the drop zone while the
+// startup load runs. The drop zone comes back only if the cloud has nothing or the load
+// failed; after a failure the cloud button is shown as a Retry.
+let lastCloudLoadCount = 0;
+const OVERRIDES_WAIT_MS = 10000;
+
+function showCloudLoadingState() {
+  const up=document.getElementById('upload-section');
+  const ld=document.getElementById('loading-section');
+  const btn=document.getElementById('cloudLoadBtn');
+  const status=document.getElementById('cloud-load-status');
+  if(up) up.style.display='none';
+  if(ld) ld.style.display='block';
+  if(btn) btn.style.display='none';
+  if(status) status.textContent='';
+  setProgress('LOADING YOUR COLLECTION FROM CLOUD…', 5);
 }
 
-async function autoLoadFromCloud() {
+// failed=true → show the Retry button; false → plain import screen (cloud empty / not signed in)
+function showImportFallback(failed) {
+  const up=document.getElementById('upload-section');
+  const ld=document.getElementById('loading-section');
+  const btn=document.getElementById('cloudLoadBtn');
+  const status=document.getElementById('cloud-load-status');
+  if(ld) ld.style.display='none';
+  if(up) up.style.display='';
+  if(btn) btn.style.display=failed?'inline-block':'none';
+  if(status) status.textContent=failed
+    ? "Couldn't load your collection from the cloud — retry, or import a CSV above."
+    : '';
+}
+
+async function loadFromCloud() {
+  if (loadInProgress) return;
   setLoadInProgress(true);
-  const status = document.getElementById('cloud-load-status');
-  if (status) status.textContent = 'Checking for latest collection...';
-  const rows = await loadCollectionFromCloud();
+  showCloudLoadingState();
+  // Overrides load in parallel with the collection. A signed-in boot already started one
+  // (setLoggedIn); otherwise start it here so analyse() gets them on the first pass.
+  if (!overridesLoadedOnce && !overridesLoadPromise) loadOverrides();
+  let rows;
+  try {
+    rows = await loadCollectionFromCloud(n => {
+      setProgress(`LOADING YOUR COLLECTION FROM CLOUD… ${n.toLocaleString()} POKÉMON`, Math.min(40, 5 + Math.round(n / 500)));
+    });
+  } catch (err) {
+    console.error('loadFromCloud error:', err);
+    rows = null;
+  }
   if (!rows) {
     setLoadInProgress(false);
-    if (status) status.textContent = '';
+    showImportFallback(rows === null);
     return;
   }
+  // analyse() must see the overrides (flags, forms, nicks, per-family keepers).
+  setProgress('LOADING OVERRIDES…', 42);
+  await waitForOverrides(OVERRIDES_WAIT_MS);
   processCloudRows(rows);
   // Show the "try with your own CSV" bar for visitors who aren't signed in
   const userId = await getCurrentUserId();
@@ -2771,6 +2853,16 @@ async function autoLoadFromCloud() {
     const bar = document.getElementById('anon-import-bar');
     if (bar) bar.style.display = 'flex';
   }
+}
+
+// Retry button (shown only after a failed startup load). No-op while a load runs.
+async function handleCloudLoad() {
+  if (loadInProgress) return;
+  return loadFromCloud();
+}
+
+async function autoLoadFromCloud() {
+  return loadFromCloud();
 }
 
 function toggleOverride(idx) {
@@ -3265,9 +3357,12 @@ function handleFile(file){
         if(!rows.length) throw new Error('No rows found');
         if(!rows[0].hasOwnProperty('IV Avg')) throw new Error('Not a Pokégenie export — missing expected columns');
         setProgress(`ANALYSING ${rows.length.toLocaleString()} POKÉMON...`,45);
-        setTimeout(()=>{
+        // #166: if an overrides load is still running, let it finish first (capped) so
+        // analyse() sees them. A late arrival re-runs analyse() instead of patching.
+        waitForOverrides(OVERRIDES_WAIT_MS).then(()=>setTimeout(()=>{
           try{
             console.time('analyse'); const result=analyse(rows); console.timeEnd('analyse');
+            recordAnalyse(rows);
             allPokemon=result.pokemon;families=result.families;filteredFamilies=families.slice();
             mergeCandidateKeys=new Set(findMergeCandidates(families).flatMap(c=>c.members.map(m=>m.stableKey)));
             if(currentNickConvention!=='pvpvault') allPokemon.forEach(p=>{p.nickname=buildNickname(p,getNickSlot(p),currentNickConvention);});
@@ -3291,7 +3386,7 @@ function handleFile(file){
               document.getElementById('evoToggle').addEventListener('change',()=>applyFilters());
             },50);
           }catch(err){clearTimeout(watchdog);setLoadInProgress(false);showError('Analysis failed',err.message+'\n'+(err.stack||'').split('\n').slice(0,3).join('\n'));}
-        },80);
+        },80));
       }catch(err){clearTimeout(watchdog);setLoadInProgress(false);showError('Could not parse CSV',err.message);}
     },120);
   };
@@ -3352,30 +3447,37 @@ async function handleCloudSave(pokemon) {
 }
 
 // ─── Incomplete save detection ───────────────────────
+// #166: look only at the LATEST sync session — an old failed/in_progress session that a
+// later complete save superseded must not nag forever. Also skip the banner when the
+// collection just loaded from the cloud is healthy (≥90% of what that session expected).
 async function checkForIncompleteSave() {
+  const userId = await getCurrentUserId();
+  if (!userId) return;
+  const sessions = await supabaseFetch('GET',
+    `sync_sessions?user_id=eq.${userId}&order=id.desc&limit=1`);
+  if (!sessions?.length) return;
+  const s = sessions[0];
+  if (!['in_progress','failed'].includes(s.status)) return;
+  // Guard: ignore if saved_records >= total_records (unlikely but safe)
+  if (s.saved_records >= s.total_records) return;
+  if (lastCloudLoadCount && s.total_records && lastCloudLoadCount >= Math.floor(s.total_records * 0.9)) return;
+  showIncompleteSaveWarning(s);
+}
+
+// Called after a successful cloud load. Removes stale warning banner and patches
+// the latest in_progress OR failed session to 'complete' (#166: failed sessions used to
+// be left alone, so their banner came back on every load) so it doesn't re-appear.
+async function clearIncompleteWarningIfHealthy(loadedCount) {
+  document.getElementById('incomplete-save-banner')?.remove();
   const userId = await getCurrentUserId();
   if (!userId) return;
   const sessions = await supabaseFetch('GET',
     `sync_sessions?user_id=eq.${userId}&status=in.(in_progress,failed)&order=id.desc&limit=1`);
   if (!sessions?.length) return;
   const s = sessions[0];
-  // Guard: ignore if saved_records >= total_records (unlikely but safe)
-  if (s.saved_records >= s.total_records) return;
-  showIncompleteSaveWarning(s);
-}
-
-// Called after a successful cloud load. Removes stale warning banner and patches
-// the in_progress session to 'complete' so it doesn't re-appear on next load.
-async function clearIncompleteWarningIfHealthy(loadedCount) {
-  document.getElementById('incomplete-save-banner')?.remove();
-  const userId = await getCurrentUserId();
-  if (!userId) return;
-  const sessions = await supabaseFetch('GET',
-    `sync_sessions?user_id=eq.${userId}&status=eq.in_progress&order=id.desc&limit=1`);
-  if (!sessions?.length) return;
-  const s = sessions[0];
   const threshold = s.total_records ? Math.floor(s.total_records * 0.9) : 0;
   if (!threshold || loadedCount >= threshold) {
+    document.getElementById('incomplete-save-banner')?.remove();
     supabaseFetch('PATCH', `sync_sessions?id=eq.${s.id}`, {
       status: 'complete',
       completed_at: new Date().toISOString(),
@@ -3397,15 +3499,37 @@ function showIncompleteSaveWarning(session) {
   document.body.prepend(banner);
 }
 
+// #166: show the cloud-loading state straight away (before window.load), so the drop
+// zone never appears live-but-dead while the startup load runs. The load handler below
+// always ends on the dashboard, the import screen, or an error.
+showCloudLoadingState();
+setLoadInProgress(true);
+
 // Initialise auth + evolution chains on page load, then auto-load cloud collection
 window.addEventListener('load', async () => {
-  await initAuth();  // sets auth state; calls loadOverrides() when logged in
-  loadEvolutionChains();
-  const sel = document.getElementById('nickConvention');
-  if (sel) sel.value = currentNickConvention;
+  try {
+    await initAuth();  // sets auth state; starts loadOverrides() when logged in
+  } catch (err) {
+    console.error('initAuth failed:', err);
+  }
+  try {
+    loadEvolutionChains();
+    const sel = document.getElementById('nickConvention');
+    if (sel) sel.value = currentNickConvention;
+  } catch (err) {
+    console.error('startup setup failed:', err);
+  }
   // Auto-load from cloud for all users (anon read policy allows this).
-  // Falls back silently to the CSV import screen if cloud is empty or unavailable.
-  if (allPokemon.length === 0) await autoLoadFromCloud();
+  // Falls back to the CSV import screen if cloud is empty, or offers Retry if it failed.
+  setLoadInProgress(false);
+  try {
+    if (allPokemon.length === 0) await autoLoadFromCloud();
+    else document.getElementById('loading-section').style.display = 'none';
+  } catch (err) {
+    console.error('autoLoadFromCloud failed:', err);
+    setLoadInProgress(false);
+    if (allPokemon.length === 0) showImportFallback(true);
+  }
   checkForIncompleteSave();
   // F3: restore the last-loaded CSV name into the header (no-op if never set).
   setCsvFilename(localStorage.getItem('pokevault_last_csv'));
