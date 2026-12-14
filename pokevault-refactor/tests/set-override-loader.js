@@ -49,6 +49,10 @@ function saveOverride() {}
 function updateSyncStatus() {}
 function renderSummary() {}
 function rerenderNickCell() {}
+// #167: setOverride schedules a whole-collection re-analyse after a form change; counted here
+// (the real re-run is covered by forms-reanalyse.test.js).
+let reanalyseScheduled = 0;
+function scheduleReanalyse() { reanalyseScheduled++; }
 `;
 
 const factory = new Function(
@@ -58,6 +62,7 @@ const factory = new Function(
   '  setAllPokemon: (arr) => { allPokemon = arr; },' +
   '  setOverrideCache: (k, v) => { overridesCache[k] = v; },' +
   '  buildNickname,' +
+  '  getReanalyseScheduled: () => reanalyseScheduled,' +
   '};'
 );
 
