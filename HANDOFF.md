@@ -18,7 +18,7 @@ start mid-load; `analyse()` waits for overrides (capped 10 s) and re-runs if the
 incomplete-save banner ignores superseded sessions and clears `failed` ones after a healthy load.
 Full Jest suite green; new Playwright test runs in CI.
 **Owner:** YOU
-**Next action:** Review and merge PR_URL once CI is green, then open the app on your phone and
+**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/169 once CI is green, then open the app on your phone and
 check you see the loading state (no drop zone) until the dashboard appears, and no stale banner.
 See `reviews/issue-166-startup-sequencing-impl-summary.md`.
 _Updated: 14 Dec 2026_

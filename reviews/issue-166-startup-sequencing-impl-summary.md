@@ -56,6 +56,10 @@ message and button appeared while the app was already auto-loading (and tapping 
 second concurrent load), `analyse()` could run before overrides arrived (stale keepers), and a
 `failed` sync session showed the incomplete-save banner on every load.
 
+## PR URL
+
+https://github.com/mariellen/pokevault/pull/169
+
 ## Test results
 
 Full Jest suite: **56 suites passed; 1036 passed, 39 skipped (personal-fixture skips), 1 todo,
