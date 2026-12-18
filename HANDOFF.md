@@ -10,6 +10,19 @@ _Last updated: 14 Dec 2026_
 
 ## 🔴 NEEDS YOU NOW
 
+### Startup sequencing (#166, v3.5.98)
+**Status:** PR open from `feature/issue-166-startup-sequencing`. On open the page now shows one
+"Loading your collection from cloud…" state instead of a live-looking but dead import box; the
+cloud button only appears as "☁ Retry loading from cloud" after a failed load; a second load can't
+start mid-load; `analyse()` waits for overrides (capped 10 s) and re-runs if they arrive late; the
+incomplete-save banner ignores superseded sessions and clears `failed` ones after a healthy load.
+Full Jest suite green; new Playwright test runs in CI.
+**Owner:** YOU
+**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/169 once CI is green (brought up to date with main after #168), then open the app on your phone and
+check you see the loading state (no drop zone) until the dashboard appears, and no stale banner.
+See `reviews/issue-166-startup-sequencing-impl-summary.md`.
+_Updated: 14 Dec 2026_
+
 ### Keepers refresh after a form change (#167, v3.5.97)
 **Status:** PR open from `feature/167-forms-refresh-keepers`. After 📥 Import Forms (and a single
 form pick in 🎨 Set Forms, debounced 300 ms) the app re-runs `analyse()` on the rows it last ran on,
