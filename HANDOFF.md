@@ -18,7 +18,7 @@ letter is kept as `UnownⓇ{IV%}`, and the family badge lists missing letters. N
 `trade` show as `review` ("set pattern") and are not counted in the Cull modal.
 Full Jest suite green (1057 passed); e2e runs in CI.
 **Owner:** YOU
-**Next action:** Review and merge PR_URL_PLACEHOLDER once CI is green, then import
+**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/171 once CI is green, then import
 `unown_forms_import.csv` via 📥 Import Forms (check the Q, S and U rows first). If #169 merges first,
 this needs a rebase (both bump the version in `index.html`). See
 `reviews/issue-170-unown-letters-impl-summary.md`.
