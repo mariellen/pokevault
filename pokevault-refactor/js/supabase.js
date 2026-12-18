@@ -263,7 +263,11 @@ async function saveCollectionToCloud(pokemon, onProgress) {
   }
 }
 
-async function loadCollectionFromCloud() {
+// #166: returns the rows on success, false when the cloud has no collection, and
+// null when a page request failed (network/timeout/HTTP error). Callers use null to
+// offer a Retry instead of silently showing a partial or empty collection.
+// onPage(countSoFar) is an optional progress callback, called after each page.
+async function loadCollectionFromCloud(onPage) {
   updateSyncStatus('Loading collection from cloud...', 'ok');
   // Load in batches using range headers
   let all = [], offset = 0;
@@ -271,9 +275,14 @@ async function loadCollectionFromCloud() {
   while(true) {
     const data = await supabaseFetch('GET',
       `pokemon_collection?select=*&order=pokemon_index&limit=${BATCH}&offset=${offset}`);
-    if (!data || !data.length) break;
+    if (data === null) {
+      updateSyncStatus('⚠ Could not load your cloud collection', 'warn');
+      return null;
+    }
+    if (!Array.isArray(data) || !data.length) break;
     all = all.concat(data);
     offset += data.length;
+    if (typeof onPage === 'function') { try { onPage(all.length); } catch (_) {} }
     if (data.length < BATCH) break;
   }
   if (!all.length) {
@@ -364,7 +373,42 @@ async function fetchAllOverrides() {
   return all;
 }
 
-async function loadOverrides() {
+// #166: track the in-flight overrides load so the startup cloud load (and a CSV
+// import) can wait for it before analyse() runs — analyse() reads overridesCache to
+// apply flags/forms/nicks AND to run the per-family keeper pass, which the later
+// applyOverridesToPokemon() patch cannot redo.
+let overridesLoadPromise = null;   // the most recent loadOverrides() still running, or null
+let overridesLoadedOnce = false;   // true once any load has filled overridesCache this session
+
+function loadOverrides() {
+  const p = _loadOverrides();
+  overridesLoadPromise = p;
+  const clear = () => { if (overridesLoadPromise === p) overridesLoadPromise = null; };
+  p.then(clear, clear);
+  return p;
+}
+
+// Resolve once the in-flight overrides load (if any) settles, or after maxMs —
+// whichever comes first — so a slow or failing overrides request never holds up a
+// collection load for long. If it times out, the late result re-runs analyse()
+// (see reanalyseWithLateOverrides in app.js).
+function waitForOverrides(maxMs) {
+  const p = overridesLoadPromise;
+  if (!p) return Promise.resolve();
+  let timer;
+  return Promise.race([
+    p.catch(() => {}),
+    new Promise(r => { timer = setTimeout(r, maxMs); }),
+  ]).then(() => clearTimeout(timer));
+}
+
+// Called on sign-out alongside clearing overridesCache.
+function resetOverridesState() {
+  overridesCache = {};
+  overridesLoadedOnce = false;
+}
+
+async function _loadOverrides() {
   let data = await fetchAllOverrides();
   if (data === null) {
     // Retry once after a short delay before declaring offline (handles transient mobile drops)
@@ -381,22 +425,19 @@ async function loadOverrides() {
     return;
   }
   supabaseConnected = true;
-  // Show cloud load button if upload section is visible
-  const cloudBtn = document.getElementById('cloudLoadBtn');
-  if (cloudBtn) {
-    // Check if cloud has collection data
-    const hasCloud = await supabaseFetch('GET', 'pokemon_collection?select=pokemon_index&limit=1');
-    if (hasCloud && hasCloud.length > 0) {
-      cloudBtn.style.display = 'inline-block';
-      const status = document.getElementById('cloud-load-status');
-      if (status) status.textContent = 'Cloud collection available — or import a new CSV above';
-    }
-  }
+  // #166: this function no longer touches #cloudLoadBtn / #cloud-load-status. The
+  // startup load owns that UI; the button is only shown as a Retry after a failed load.
   overridesCache = {};
   data.forEach(row => { overridesCache[row.pokemon_index] = row; });
+  overridesLoadedOnce = true;
   updateSyncStatus('✓ Synced — ' + data.length + ' overrides loaded', 'ok');
-  // Apply overrides to already-loaded pokemon
-  if (allPokemon.length) applyOverridesToPokemon();
+  // Apply overrides to already-loaded pokemon. If that collection was analysed before
+  // any overrides had loaded, re-run analyse() so the keeper pass sees them (#166);
+  // otherwise (a refresh) patch flags + nicks in place as before.
+  if (allPokemon.length) {
+    if (typeof reanalyseWithLateOverrides === 'function' && reanalyseWithLateOverrides(data.length)) return;
+    applyOverridesToPokemon();
+  }
 }
 
 function applyOverridesToPokemon() {

@@ -11,7 +11,7 @@
 - `pokevault-refactor/tests/forms-unown.test.js` (new, 24 tests) and drift guard 1b in
   `tests/dex_forms.test.js` (every `COLLECTION_SETS` list equals its dropdown minus `'Unknown'`, same
   order, no duplicates, `target` = count).
-- `pokevault-refactor/index.html` 3.5.97 → 3.5.99 (3.5.98 is taken by the open PR #169).
+- `pokevault-refactor/index.html` 3.5.97 → 3.5.99 (3.5.98 went to #169, merged first).
 - `RULES.md` new "Unown letters" section, `HANDOFF.md`.
 
 ## Behaviour
@@ -33,7 +33,7 @@ Pikachu and lower-case `d` → invalid; `Unknown` rejected), family form filter,
 reload via `analyse()` → `buildRow` markup (`data-form`, selected option, form tag).
 
 ## Test results
-`npx jest`: 57 suites, 1057 passed, 39 skipped, 1 todo. Playwright not run locally (browser download
+`npx jest`: 57 suites, 1057 passed, 39 skipped, 1 todo (58 suites, 1072 passed after merging main with #169). Playwright not run locally (browser download
 blocked); runs in CI.
 
 ## Deviations / notes

@@ -1093,6 +1093,41 @@ survives every earlier nick reassignment.
 > **Known bug (both engines):** `is_shiny` set via override is applied *after* the nickname
 > is built, so the shiny `※` can be missing from the derived nick until re-derivation.
 
+### Startup / load sequence (#166, v3.5.98)
+
+On page open the app shows one **"Loading your collection from cloud…"** state (progress bar,
+page count) in place of the import drop zone. This is set as soon as app.js runs, before
+`window.load`, so the drop zone is never shown live-but-dead.
+
+1. `initAuth()` → `setLoggedIn()` starts `loadOverrides()` (signed-in users).
+2. `autoLoadFromCloud()` → `loadFromCloud()` loads the collection. If no overrides load is
+   running yet (signed-out visitor), it starts one here, in parallel.
+3. Once the rows are in, it waits for the in-flight overrides load (`waitForOverrides`, capped
+   at 10 s) and only then runs `processCloudRows()` → `analyse()`, so the flags, forms, nicks
+   **and the per-family keeper pass** all see the overrides.
+4. If overrides arrive *after* that collection was analysed without any (slow or failed
+   request), `loadOverrides()` calls `reanalyseWithLateOverrides()`, which re-runs `analyse()` on
+   the same rows. A later refresh (overrides already loaded once) still patches in place with
+   `applyOverridesToPokemon()`.
+5. Outcome:
+   - rows → dashboard;
+   - cloud empty → the import screen (drop zone), no cloud button;
+   - load failed (any page request failed; `loadCollectionFromCloud` returns `null`) → the
+     import screen with **"☁ Retry loading from cloud"** and a status line saying so.
+
+`loadOverrides()` never writes `#cloudLoadBtn` or `#cloud-load-status`; the button is only a
+Retry after a failed load. `handleCloudLoad()` and `handleFile()` do nothing while a load is
+running (`loadInProgress`). While loading, the import controls (header 📂, "Import your own
+CSV", Retry, file inputs, drop zone) are disabled with a "Loading your collection — please
+wait" tooltip. A CSV import also waits (capped) for any in-flight overrides load before
+`analyse()`.
+
+**Incomplete-save banner:** `checkForIncompleteSave()` looks only at the **latest**
+`sync_sessions` row; it warns only if that row is `in_progress` or `failed` and the collection
+just loaded from the cloud is under 90% of its `total_records`. After a healthy cloud load,
+`clearIncompleteWarningIfHealthy()` marks the latest `in_progress` **or `failed`** session
+`complete` (previously only `in_progress`, so a failed session warned on every load).
+
 ---
 
 ## 14. Pending Bugs

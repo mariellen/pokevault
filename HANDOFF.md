@@ -19,10 +19,23 @@ letter is kept as `UnownⓇ{IV%}`, and the family badge lists missing letters. N
 Full Jest suite green (1057 passed); e2e runs in CI.
 **Owner:** YOU
 **Next action:** Review and merge https://github.com/mariellen/pokevault/pull/171 once CI is green, then import
-`unown_forms_import.csv` via 📥 Import Forms (check the Q, S and U rows first). If #169 merges first,
-this needs a rebase (both bump the version in `index.html`). See
+`unown_forms_import.csv` via 📥 Import Forms (check the Q, S and U rows first). Brought up to date with
+main after #169 merged (version stays 3.5.99). See
 `reviews/issue-170-unown-letters-impl-summary.md`.
 _Updated: 18 Dec 2026_
+
+### Startup sequencing (#166, v3.5.98)
+**Status:** PR open from `feature/issue-166-startup-sequencing`. On open the page now shows one
+"Loading your collection from cloud…" state instead of a live-looking but dead import box; the
+cloud button only appears as "☁ Retry loading from cloud" after a failed load; a second load can't
+start mid-load; `analyse()` waits for overrides (capped 10 s) and re-runs if they arrive late; the
+incomplete-save banner ignores superseded sessions and clears `failed` ones after a healthy load.
+Full Jest suite green; new Playwright test runs in CI.
+**Owner:** YOU
+**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/169 once CI is green (brought up to date with main after #168), then open the app on your phone and
+check you see the loading state (no drop zone) until the dashboard appears, and no stale banner.
+See `reviews/issue-166-startup-sequencing-impl-summary.md`.
+_Updated: 14 Dec 2026_
 
 ### Keepers refresh after a form change (#167, v3.5.97)
 **Status:** PR open from `feature/167-forms-refresh-keepers`. After 📥 Import Forms (and a single

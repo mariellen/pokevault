@@ -64,8 +64,10 @@
     <p style="margin-top:6px;font-size:11px;color:var(--great)">Supports full Pokégenie CSV export format</p>
   </div>
   <div style="text-align:center;margin-top:16px">
-    <button class="btn cloud-btn" id="cloudLoadBtn" onclick="handleCloudLoad()" style="padding:10px 24px;font-size:13px;display:none">
-      ☁ Load last collection from cloud
+    <!-- #166: shown only as a Retry after the startup cloud load failed. Not a .cloud-btn,
+         because anyone can read the cloud collection and signed-out visitors need Retry too. -->
+    <button class="btn" id="cloudLoadBtn" onclick="handleCloudLoad()" style="padding:10px 24px;font-size:13px;display:none">
+      ☁ Retry loading from cloud
     </button>
     <div id="cloud-load-status" style="font-size:12px;color:var(--muted);margin-top:8px"></div>
   </div>
@@ -392,7 +394,7 @@
   <div id="anon-import-bar" style="display:none;flex-direction:column;gap:0;border-bottom:1px solid var(--border);background:var(--surf)">
     <div style="display:flex;align-items:center;gap:12px;padding:7px 16px;font-size:12px;color:var(--muted)">
       <span style="flex:1">You're viewing a demo collection. Try it with your own Pokégenie CSV:</span>
-      <button class="btn" onclick="document.getElementById('tryOwnInput').click()" style="font-size:11px;white-space:nowrap">📦 Import your own CSV</button>
+      <button class="btn" id="tryOwnBtn" onclick="document.getElementById('tryOwnInput').click()" style="font-size:11px;white-space:nowrap">📦 Import your own CSV</button>
       <input type="file" id="tryOwnInput" accept=".csv" style="display:none">
     </div>
     <div style="padding:4px 16px 6px;font-size:11px;color:var(--muted)">If you find PokéVault useful, <a href="https://ko-fi.com/mariellenm" target="_blank" rel="noopener" style="color:var(--gold);text-decoration:none">☕ buy me a coffee</a></div>
