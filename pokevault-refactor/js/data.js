@@ -206,6 +206,12 @@ const FORM_DROPDOWNS = {
   Squirtle:   ['Unknown', 'Pikachu Visor'],
   Wartortle:  ['Unknown', 'Pikachu Visor'],
   Blastoise:  ['Unknown', 'Pikachu Visor'],
+  // #170 — Unown letters. Pokégenie leaves `Form` blank for every Unown, so the letter is
+  // self-tagged (Set Forms modal / Import Forms). Canonical strings are the bare letter, '!' and
+  // '?' (no "Unown " prefix). Decorative: no nick prefix (FORM_NICK_PREFIXES has no letter keys),
+  // no FORM_SEARCH entry (in a GO search '!' means NOT, so a letter must never go into one).
+  // Tracked as a full set via COLLECTION_SETS.Unown below.
+  Unown: ['Unknown','A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','!','?'],
 };
 
 // #64: legacy form-string aliases. Before v3.5.64 the Poké Ball Vivillon pattern was stored
@@ -608,4 +614,8 @@ const COLLECTION_SETS = {
   'Deerling':   { forms: ['Spring','Summer','Autumn','Winter'], target: 4, label: 'Deerling seasons' },
   'Sawsbuck':   { forms: ['Spring','Summer','Autumn','Winter'], target: 4, label: 'Sawsbuck seasons' },
   'Squawkabilly':{ forms: ['Green Plumage','Blue Plumage','Yellow Plumage','White Plumage'], target: 4, label: 'Squawkabilly plumage' },
+  // #170 — 26 letters + '!' + '?': best IV% of each tagged letter kept (UnownⓇ{IV%}); untagged
+  // Unown go to review until their letter is set (isUntaggedCollectionSpecies).
+  'Unown':      { forms: ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','!','?'],
+                  target: 28, label: 'Unown letters' },
 };

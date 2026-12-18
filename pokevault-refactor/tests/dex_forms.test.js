@@ -27,6 +27,15 @@ describe('#155 Drift guards', () => {
     });
   });
 
+  it('1b. (#170) COLLECTION_SETS[sp].forms is exactly FORM_DROPDOWNS[sp] minus \'Unknown\', same order, target = count', () => {
+    Object.entries(COLLECTION_SETS).forEach(([sp, cfg]) => {
+      expect(cfg.forms).toEqual(FORM_DROPDOWNS[sp].filter(f => f !== 'Unknown'));
+      expect(new Set(cfg.forms).size).toBe(cfg.forms.length);
+      expect(cfg.target).toBe(cfg.forms.length);
+    });
+    expect(COLLECTION_SETS.Unown.forms).toHaveLength(28);
+  });
+
   it('2. Every form in SPECIES_FORMS[sp] that is not \'Normal\' is a FORM_SPLIT_FORMS member', () => {
     Object.entries(SPECIES_FORMS).forEach(([sp, forms]) => {
       forms.filter(f => f !== 'Normal').forEach(f => {

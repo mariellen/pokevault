@@ -1,5 +1,5 @@
 # PokéVault Handoff
-_Last updated: 14 Dec 2026_
+_Last updated: 18 Dec 2026_
 
 > **How to use this file**
 > Open this whenever you come back to PokéVault.
@@ -9,6 +9,20 @@ _Last updated: 14 Dec 2026_
 ---
 
 ## 🔴 NEEDS YOU NOW
+
+### Unown letters (#170, v3.5.99)
+**Status:** PR open from `feature/170-unown-letters`. Unown is now a collection species with 28 forms
+(A–Z, `!`, `?`): the Set Forms dropdown and Import Forms accept the letters, the best IV% of each
+letter is kept as `UnownⓇ{IV%}`, and the family badge lists missing letters. No new keeper logic.
+**Expected change, not a regression:** until the letters are imported, untagged Unown that were
+`trade` show as `review` ("set pattern") and are not counted in the Cull modal.
+Full Jest suite green (1057 passed); e2e runs in CI.
+**Owner:** YOU
+**Next action:** Review and merge PR_URL_PLACEHOLDER once CI is green, then import
+`unown_forms_import.csv` via 📥 Import Forms (check the Q, S and U rows first). If #169 merges first,
+this needs a rebase (both bump the version in `index.html`). See
+`reviews/issue-170-unown-letters-impl-summary.md`.
+_Updated: 18 Dec 2026_
 
 ### Keepers refresh after a form change (#167, v3.5.97)
 **Status:** PR open from `feature/167-forms-refresh-keepers`. After 📥 Import Forms (and a single

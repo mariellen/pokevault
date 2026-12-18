@@ -2500,7 +2500,7 @@ function openCleanupModal(){
   body.innerHTML=!needsForm.length
     ? sortBtns+'<div class="pv-modal-empty">All forms already set! ✓</div>'
     : sortBtns+needsForm.map(p=>{
-        const opts=(FORM_DROPDOWNS[p.name]||[]).map(f=>`<option value="${f}" ${p.specialForm===f?'selected':''}>${f}</option>`).join('');
+        const opts=(FORM_DROPDOWNS[p.name]||[]).map(f=>`<option value="${esc(f)}" ${p.specialForm===f?'selected':''}>${esc(f)}</option>`).join('');
         const cleanNameEsc=p.name.replace(/"/g,'&quot;');
         const scanStr=fmtScan(p.scanDate);
         return `<div class="pv-modal-row">
