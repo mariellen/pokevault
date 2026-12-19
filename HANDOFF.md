@@ -1,5 +1,5 @@
 # PokéVault Handoff
-_Last updated: 14 Dec 2026_
+_Last updated: 18 Dec 2026_
 
 > **How to use this file**
 > Open this whenever you come back to PokéVault.
@@ -9,6 +9,20 @@ _Last updated: 14 Dec 2026_
 ---
 
 ## 🔴 NEEDS YOU NOW
+
+### Unown letters (#170, v3.5.99)
+**Status:** PR open from `feature/170-unown-letters`. Unown is now a collection species with 28 forms
+(A–Z, `!`, `?`): the Set Forms dropdown and Import Forms accept the letters, the best IV% of each
+letter is kept as `UnownⓇ{IV%}`, and the family badge lists missing letters. No new keeper logic.
+**Expected change, not a regression:** until the letters are imported, untagged Unown that were
+`trade` show as `review` ("set pattern") and are not counted in the Cull modal.
+Full Jest suite green (1057 passed); e2e runs in CI.
+**Owner:** YOU
+**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/171 once CI is green, then import
+`unown_forms_import.csv` via 📥 Import Forms (check the Q, S and U rows first). Brought up to date with
+main after #169 merged (version stays 3.5.99). See
+`reviews/issue-170-unown-letters-impl-summary.md`.
+_Updated: 18 Dec 2026_
 
 ### Startup sequencing (#166, v3.5.98)
 **Status:** PR open from `feature/issue-166-startup-sequencing`. On open the page now shows one

@@ -501,6 +501,23 @@ keeper **without** a completeness set — Pikachu has 100+ costumes, so no "miss
 - **Missing-form badge** (`app.js`): the family header shows `N/M patterns · missing: …` (inline
   list capped at 3; full list in the tooltip), keyed by the same form bucket as the keeper.
 
+### Unown letters (#170, v3.5.99)
+- Unown is a `COLLECTION_SETS` species: 28 forms — the letters `A`–`Z`, `!` and `?`
+  (`FORM_DROPDOWNS.Unown` = `'Unknown'` + those 28). Canonical strings are the bare letter / `!` /
+  `?`, no "Unown " prefix. Pokégenie leaves `Form` blank for every Unown, so the letter is
+  self-tagged (🎨 Set Forms or 📥 Import Forms).
+- No new logic: the per-form collection keeper above applies. Best IV% of each tagged letter is kept
+  (ties → favourite → higher CP) as `UnownⓇ{IV%}` (Unown is single-stage, no prefix); the Master slot
+  is stripped; a real Great/Ultra/Little win keeps its league nick; lucky/shiny keep via their own
+  rules per letter. The family badge reads `N/28 patterns` and the tooltip lists the missing letters.
+- **Transition note:** until the letters are imported, untagged Unown that would have been `trade`
+  become `review` ("Collection species — set pattern in override panel"), and none count as deletable
+  in the Cull modal. Untagged Unown also lose any IV-based Master slot (the strip is unconditional for
+  `COLLECTION_SETS`). This is the documented collection-species behaviour, not a regression. Unown
+  that hold a real league slot, or are lucky/shiny/hundo, keep as before.
+- `!` and `?` are stored literally. They never go into a GO search string (`FORM_SEARCH` has no Unown
+  entries — in GO search `!` means NOT), the nick, or inline JS; HTML attributes go through `esc()`.
+
 ### Pikachu costume list (#77; extended #163, v3.5.95)
 - The costume labels live in **one place only**: `FORM_DROPDOWNS.Pikachu` (`data.js`), `'Unknown'`
   then `'None'` pinned first, the rest alphabetical. Pichu and Raichu have their own shorter lists.
