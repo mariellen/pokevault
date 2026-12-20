@@ -211,6 +211,26 @@ describe('#167 Set Forms (single setOverride) refreshes keepers', () => {
     expect(isCostumeKeeper(byCp(env, 480))).toBe(false);
   });
 
+  it('#172: setting Clone on a Pikachu refreshes it to a final-stage keeper (PikachuⓇ, no league slot)', () => {
+    const env = makeEnv();
+    // Rank % (G) 99 as Raichu: before the tag this Pikachu holds the Great League slot.
+    const gl = (cp, a, d, s, idx, rank) => row({
+      Index: String(idx), Name: 'Pikachu', 'Pokemon Number': '25',
+      CP: String(cp), 'Atk IV': String(a), 'Def IV': String(d), 'Sta IV': String(s),
+      'IV Avg': ((a + d + s) / 45 * 100).toFixed(1), 'Level Min': '20', Dust: '5000',
+      'Rank % (G)': rank, 'Name (G)': 'Raichu',
+    });
+    env.load(toRows([gl(900, 11, 14, 14, 1, '99.0'), gl(880, 10, 14, 13, 2, '92.0')]));
+    expect(byCp(env, 900).slots).toContain('G');
+    env.setOverride(keyOf(env, 900), 'special_form', 'Clone');
+    jest.runAllTimers();
+    const clone = byCp(env, 900);
+    expect(isCostumeKeeper(clone)).toBe(true);
+    expect(clone.nickname).toBe('PikachuⓇ87');
+    expect(clone.slots.some(s => /^[LGUM](_|$)/.test(s))).toBe(false);
+    expect(byCp(env, 880).slots).toContain('G'); // the real candidate takes the GL slot
+  });
+
   it('a non-form override (notes) does not trigger a re-run', () => {
     const env = makeEnv();
     env.load(toRows([pk(519, 12, 15, 13, 1)]));

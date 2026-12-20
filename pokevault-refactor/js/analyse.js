@@ -203,6 +203,32 @@ function terminalEvo(name, form) {
   return finals.length === 1 ? finals[0] : name;
 }
 
+// #172: terminalEvo for one Pokémon. A member tagged with a non-evolving form (NON_EVOLVING_FORMS
+// in data.js, e.g. Clone Pikachu) is already final — its terminal evolution is itself, so it nicks
+// PikachuⓇ…, never RaichuⓇ…. Every per-Pokémon terminal-evolution lookup goes through here.
+function terminalEvoFor(p) {
+  if (typeof isFinalStageForm === 'function' && isFinalStageForm(p)) return p.name;
+  return terminalEvo(p.name, p.form);
+}
+
+// #172: strip a final-stage-form member of everything Pokégenie says about the evolution it can
+// never reach: the per-league evo targets (so no 'G→Raichu' hint, no evo-target slot group, no
+// Raichu nick) and the capped-league ranks/dust, which describe that evolution (so it can never
+// win, refill or be committed to a Little/Great/Ultra slot). Master is its own IV%, so rankPctM is
+// kept and the Master passes skip it via p.finalStageForm instead. analyse() re-parses the raw rows
+// on every run, so untagging the form restores the Pokégenie values.
+function applyFinalStageForm(p) {
+  p.finalStageForm = true;
+  p.evolvedNameG = p.evolvedNameU = p.evolvedNameL = '';
+  p.evolvedFormG = p.evolvedFormU = p.evolvedFormL = '';
+  p.standaloneEvoG = p.standaloneEvoU = p.standaloneEvoL = false;
+  p.rankPctG = p.rankPctU = p.rankPctL = 0;
+  p.rankNumG = p.rankNumU = p.rankNumL = null;
+  p.shaPurG = p.shaPurU = p.shaPurL = 0;
+  p.dustG = p.dustU = p.dustL = 0;
+  p.dustMin = 0; p.dustCostBest = 0;
+}
+
 // #83: a per-form collection keeper species — either a tracked COLLECTION_SETS set (v3.5.64,
 // with a "missing" completeness badge) or a costume-keeper species (Pikachu family) that gets
 // the same best-IV-per-costume keeper without completeness tracking.
@@ -366,7 +392,7 @@ function buildNickname(p, slot, convention) {
     // PvP-recommended evo), only when base wasn't already an evo, and only when the terminal
     // evolution is unambiguous — branching families (Eevee, Kanto Meowth) keep the base name.
     if ((slot==='dynamax'||slot==='gigantamax') && base===p.name && typeof terminalEvo==='function') {
-      base = terminalEvo(p.name, p.form);
+      base = terminalEvoFor(p);
     }
   }
   // Burmy→Wormadam carve-out (#39): the evo-target cloak is catch-locked and unknowable
@@ -813,7 +839,7 @@ function dedupePurifyCandidates(parsed) {
   parsed.forEach(p => {
     if (!(p.isShadow && p.purifyLeague && p.purifyRankPct >= RULES.keepThreshold)) return;
     const evoName = p.evolvedNameU || p.evolvedNameG || p.evolvedNameL || p.name;
-    const target = terminalEvo(evoName, p.form) || evoName;
+    const target = (evoName === p.name ? terminalEvoFor(p) : terminalEvo(evoName, p.form)) || evoName;
     (groups[target] = groups[target] || []).push({ p, isEvolved: p.name === target });
   });
   Object.values(groups).forEach(cands => {
@@ -981,7 +1007,7 @@ function analyse(rows) {
       isExpensiveWinner:false, isAffordableWinner:false, isCheaperAlternative:false,
       targetEvo:'', hidden:false, evoIndicator:'', canEvolve:false, neverEvolved:false, isHundo:false, dustToL40:0, belowCapNote:'',
       isDynamax:false, isGigantamax:false, wonDynamaxMaster:false, wonGigantamaxMaster:false,
-      gmaxSuppressedNormal:false, gmaxSuppressedHundo:false, luckyNonWinner:false, isCostumed:false, vivillonPattern:'', specialForm:'', manualDecision:'', notes:'', stableKey:'',
+      gmaxSuppressedNormal:false, gmaxSuppressedHundo:false, luckyNonWinner:false, isCostumed:false, finalStageForm:false, vivillonPattern:'', specialForm:'', manualDecision:'', notes:'', stableKey:'',
       overBudget100:false, cheaperAvailable:false,
       evolutionUnknown: typeof FAMILY_OVERRIDES !== 'undefined' && FAMILY_OVERRIDES.unknownEvo ? FAMILY_OVERRIDES.unknownEvo.has(r['Name']) : false,
       genderUnknownLocked,
@@ -1014,6 +1040,9 @@ function analyse(rows) {
       if (ov.special_form) p.specialForm = normalizeFormString(ov.special_form);
     });
   }
+  // #172: a member tagged with a non-evolving form (Clone Pikachu) is final-stage — drop its evo
+  // targets and capped-league ranks ONCE, here, before purify/slot/nick passes read them.
+  parsed.forEach(p => { if (typeof isFinalStageForm === 'function' && isFinalStageForm(p)) applyFinalStageForm(p); });
 
   // Simulate purification for shadows
   parsed.forEach(p => simulatePurify(p));
@@ -1044,6 +1073,9 @@ function analyse(rows) {
       members.forEach(p=>{
         // Skip leagues where the evo target is a standalone species — rankPct for that league
         // reflects the standalone species' rank, not this Pokémon's, so the data is invalid.
+        // #172: a final-stage form (Clone Pikachu) is a collection-only keeper — no league slot,
+        // and it never displaces a real candidate from one (G/U/L ranks describe Raichu; M is IV%).
+        if (p.finalStageForm) return;
         if (lg==='L' && p.standaloneEvoL) return;
         if (lg==='G' && p.standaloneEvoG) return;
         if (lg==='U' && p.standaloneEvoU) return;
@@ -1458,6 +1490,7 @@ function analyse(rows) {
       const mlFloor = RULES.keepThreshold; // confirmed keeper threshold
       const extraCandidates = members.filter(p =>
         !p.isShadow && !p.isDynamax && !p.isGigantamax && !p.wonMasterSlot &&
+        !p.finalStageForm && // #172: final-stage forms never take a Master slot
         (p.rankPctM || p.ivAvg || 0) >= mlFloor &&
         isFinalStage(p) &&
         // not already committed to a capped league it should keep instead
@@ -1693,6 +1726,7 @@ function analyse(rows) {
         // PvP role to the family's Gmax and must lose suggestStar (hundo → grey via ladder;
         // non-hundo → existing cull/review rules).
         if (p.gmaxSuppressedNormal || p.gmaxSuppressedHundo) return false;
+        if (p.finalStageForm) return false; // #172: collection-only keeper, not an IV-based Master pick
         if (p.slots.some(s => RULES.leagues.includes(s) && (p['rankPct'+s]||0) >= RULES.keepThreshold)) return false;
         if (!isLegendary && !RULES.leagues.some(l => (p[`rankPct${l}`]||0) >= RULES.keepThreshold)) return false;
         if (speciesWithConfirmedKeeper.has(p.name) && !p.masterDemoted) return false;
@@ -1722,7 +1756,8 @@ function analyse(rows) {
       const pv = Math.round(p.rankPctM || p.ivAvg || 0);
       // #83: show the FINAL evolution name (Pikachu costume keeper → RaichuⓇ{IV%}). terminalEvo
       // is a no-op for single-stage collection species (Squawkabilly/Furfrou/Florges).
-      const evoName = (typeof terminalEvo === 'function') ? terminalEvo(p.name, p.form) : p.name;
+      // #172: terminalEvoFor — a final-stage form (Clone Pikachu) keeps its own name → PikachuⓇ{IV%}.
+      const evoName = (typeof terminalEvoFor === 'function') ? terminalEvoFor(p) : p.name;
       p.nickname = fitName(evoName, LC.R + (pv >= 100 ? PERFECT : String(pv)), '', 12);
       if (!p.slots.includes('collection_keep')) p.slots.push('collection_keep');
     };
@@ -2099,6 +2134,7 @@ function analyse(rows) {
             if (m_vk !== vk) return false;
             // One slot per Pokémon: nextBest candidate must not already hold a battle slot
             if (m.hasBattleSlot) return false;
+            if (m.finalStageForm) return false; // #172: never refills a released league slot
             if (!m.isPurifySlot && m.slots.some(sl => RULES.leagues.includes(sl) || sl.endsWith('_affordable'))) return false;
             // Candidate's evo target for this league must match the released slot's evo target
             const candidateEvo = slotEvoTarget(m, s); // form-aware (#39)

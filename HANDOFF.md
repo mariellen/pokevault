@@ -1,5 +1,5 @@
 # PokéVault Handoff
-_Last updated: 18 Dec 2026_
+_Last updated: 20 Dec 2026_
 
 > **How to use this file**
 > Open this whenever you come back to PokéVault.
@@ -10,7 +10,21 @@ _Last updated: 18 Dec 2026_
 
 ## 🔴 NEEDS YOU NOW
 
-### Unown letters (#170, v3.5.99)
+### Clone forms + Clone Pikachu is final-stage (#172, v3.5.100)
+**Status:** PR open from `feature/172-clone-forms`. Venusaur/Charizard/Blastoise get `None` and `Clone`
+in their form lists (Pikachu Visor kept) and become costume-keeper species, so the best IV% Clone of
+each is kept as `NameⓇ{IV%}`; untagged/`None` ones behave exactly as before. A Pikachu tagged `Clone`
+is now final-stage: no Raichu target or `G→Raichu` hint, no league slot, nick `PikachuⓇ{IV%}`. This
+is driven by one list, `NON_EVOLVING_FORMS` in `data.js` (seeded with Clone only), so other costumes
+that can't evolve can be added later with a one-line change.
+Full Jest suite green (1094 passed); e2e runs in CI.
+**Owner:** YOU
+**Next action:** Review and merge the #172 PR once CI is green (link in
+`reviews/issue-172-clone-forms-impl-summary.md`), then tag the clones with 🎨 Set Forms or a forms
+file after the final Pokégenie rescan.
+_Updated: 20 Dec 2026_
+
+### Unown letters (#170, v3.5.99) — ✅ MERGED (PR #171)
 **Status:** PR open from `feature/170-unown-letters`. Unown is now a collection species with 28 forms
 (A–Z, `!`, `?`): the Set Forms dropdown and Import Forms accept the letters, the best IV% of each
 letter is kept as `UnownⓇ{IV%}`, and the family badge lists missing letters. No new keeper logic.

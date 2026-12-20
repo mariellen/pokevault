@@ -197,15 +197,19 @@ const FORM_DROPDOWNS = {
   Raichu: ['Unknown', 'None', 'Pop Star', 'Rock Star'],
   // #77 GO Fest 2026 Global — Pikachu Visor survives evolution, so all three stages of each Kanto
   // starter carry it. (Focused dropdowns; add more labels here if these species get other costumes.)
+  // #172 — the final stages also come as Clone Pokémon (Clone Raid Day, 19 Dec 2026). Pokégenie
+  // exports every Clone as Form=Normal, so the tag is manual. Same convention as the Pikachu list:
+  // 'Unknown' first, 'None' = confirmed plain, then alphabetical. These three are
+  // COSTUME_KEEPER_SPECIES (best IV kept per tagged form), not COLLECTION_SETS.
   Bulbasaur:  ['Unknown', 'Pikachu Visor'],
   Ivysaur:    ['Unknown', 'Pikachu Visor'],
-  Venusaur:   ['Unknown', 'Pikachu Visor'],
+  Venusaur:   ['Unknown', 'None', 'Clone', 'Pikachu Visor'],
   Charmander: ['Unknown', 'Pikachu Visor'],
   Charmeleon: ['Unknown', 'Pikachu Visor'],
-  Charizard:  ['Unknown', 'Pikachu Visor'],
+  Charizard:  ['Unknown', 'None', 'Clone', 'Pikachu Visor'],
   Squirtle:   ['Unknown', 'Pikachu Visor'],
   Wartortle:  ['Unknown', 'Pikachu Visor'],
-  Blastoise:  ['Unknown', 'Pikachu Visor'],
+  Blastoise:  ['Unknown', 'None', 'Clone', 'Pikachu Visor'],
   // #170 — Unown letters. Pokégenie leaves `Form` blank for every Unown, so the letter is
   // self-tagged (Set Forms modal / Import Forms). Canonical strings are the bare letter, '!' and
   // '?' (no "Unown " prefix). Decorative: no nick prefix (FORM_NICK_PREFIXES has no letter keys),
@@ -352,7 +356,24 @@ const COSTUME_SPECIES = new Set([
 // #83: species that get per-costume best-IV keepers (same per-form logic as the v3.5.64
 // COLLECTION_SETS keepers) but WITHOUT a completeness set — too many costumes to track a
 // "missing" badge. Keyed on the specialForm costume value; 'Unknown'/'None' are not costumes.
-const COSTUME_KEEPER_SPECIES = new Set(['Pikachu', 'Pichu', 'Raichu']);
+// #172: Venusaur/Charizard/Blastoise added for their Clone (and Pikachu Visor) forms. Untagged and
+// 'None' members compete exactly as before; only a tagged member gets the per-form keeper.
+const COSTUME_KEEPER_SPECIES = new Set(['Pikachu', 'Pichu', 'Raichu', 'Venusaur', 'Charizard', 'Blastoise']);
+
+// #172: tagged forms that can NEVER evolve (no Evolve button in game), keyed by species. A member
+// tagged with one of these is a FINAL-stage Pokémon: no evolution target (so no 'G→Raichu' hint and
+// no RaichuⓇ nick), no league slot (G/U/L/M — Pokégenie's ranks for it describe the evolution it can
+// never reach), and a collection-only per-form keeper nicked on its OWN name (PikachuⓇ{IV%}).
+// Seeded with Clone only. Add a costume here once Mariellen has confirmed in game that it has no
+// Evolve button — the engine reads only isFinalStageForm(), so a new entry needs no logic change.
+const NON_EVOLVING_FORMS = {
+  Pikachu: new Set(['Clone']),
+};
+function isFinalStageForm(p) {
+  if (!p || !p.name || !NON_EVOLVING_FORMS[p.name]) return false;
+  const form = normalizeFormString(p.specialForm || p.vivillonPattern || '');
+  return !!form && NON_EVOLVING_FORMS[p.name].has(form);
+}
 
 // ═══════════════════════════════════════════════
 // VALID EVOLUTIONS — hardcoded from Pokégenie data
