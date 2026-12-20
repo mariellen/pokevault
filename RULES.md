@@ -289,7 +289,7 @@ alternative — a plain green/gold win, no partner.
 | `dynamax` | Assigned to **every** Dynamax without a capped league slot, kept as a raid candidate (`NameⓇ{IV%}Ⓓ`, IV-based — **no star**). The best-IV Dynamax per max-evo target additionally gets `wonDynamaxMaster` → `NameⓂ{IV%}Ⓓ` (Master power-up candidate, starred), even if it also holds a capped slot. Dynamax **compete with normals in the same capped pool** (best rounded rank wins; type-priority breaks exact ties — see §3 tiebreak) and are excluded from the regular Master pass. |
 | `gigantamax` | Full parity with `dynamax` (v3.5.54). Assigned to **every** Gigantamax without a capped league slot (`NameⓇ{IV%}Ⓧ`, IV-based — **no star**). The best-IV Gigantamax per max-evo target gets `wonGigantamaxMaster` → `NameⓂ{IV%}Ⓧ` (Master power-up candidate, starred), even if it also holds a capped slot. Gmax compete with normals in the capped pool and are excluded from the regular Master pass. |
 | `best_overall` | Best-IV per species with no confirmed league slot — **all species** (legendary and non-legendary; non-legendaries must qualify ≥90% in some league and have no confirmed family keeper unless `masterDemoted`). Also suppressed for a genuine **pre-evolution of the family's confirmed Master keeper** (#46) — checked via `VALID_EVOLUTIONS` evolves-into, by ANY keeper mechanism (ordinary pool winner, Dmax, Gmax), not a flag whitelist; does NOT suppress a `masterDemoted` sibling final evolution (branching families, e.g. Glaceon losing Master to Vaporeon — neither is the other's ancestor, both still surface). Nick: `NameⓇ{IV%}` |
-| `collection` / `collection_keep` | Best IV per tagged form — `COLLECTION_SETS` species (#64) + `COSTUME_KEEPER_SPECIES` Pikachu family (#83) |
+| `collection` / `collection_keep` | Best IV per tagged form — `COLLECTION_SETS` species (#64) + `COSTUME_KEEPER_SPECIES` Pikachu family (#83) and Venusaur/Charizard/Blastoise (#172) |
 
 Shadow / purified / lucky are **separate slot groups** — a shadow Great winner and a regular
 Great winner coexist in the same family. **Gender-dimorphic** species get separate slot
@@ -470,7 +470,7 @@ Gmax, Dmax, and Normal serve non-substitutable Master roles (different Max Battl
 
 ### Collection species — per-form keepers (#64, v3.5.64; extended #83, v3.5.73)
 Eligibility is `isCollectionKeeperSpecies(name)` = a tracked `COLLECTION_SETS` species **or** a
-`COSTUME_KEEPER_SPECIES` (Pikachu / Pichu / Raichu, #83). The latter get the same best-IV-per-form
+`COSTUME_KEEPER_SPECIES` (Pikachu / Pichu / Raichu, #83; Venusaur / Charizard / Blastoise, #172). The latter get the same best-IV-per-form
 keeper **without** a completeness set — Pikachu has 100+ costumes, so no "missing" badge.
 - **Keep the BEST IV of EACH tagged form**, bucketed by `specialForm||vivillonPattern` (was
   top-N by IV across the whole species, which left rare forms unrepresented). The
@@ -490,7 +490,8 @@ keeper **without** a completeness set — Pikachu has 100+ costumes, so no "miss
 - No `specialForm`/`vivillonPattern` set → `review` to prompt the user ("set pattern").
 - Nick: `NameⓇ{IV%}` — no colour/form prefix (decorative forms, #55), so a Blue Florges at 84% is
   `FlorgesⓇ84` (grey), not `BlueⓇ84`. **#83:** the name is the **final evolution** via
-  `terminalEvo(name, form)`, so a Pikachu costume keeper is `RaichuⓇ98`. This is a no-op for
+  `terminalEvoFor(p)` (= `terminalEvo(name, form)` unless the form never evolves, #172), so a
+  Pikachu costume keeper is `RaichuⓇ98` but a Clone Pikachu keeper is `PikachuⓇ98`. This is a no-op for
   single-/final-stage collection species (Squawkabilly/Furfrou/Florges). A form keeper that also
   wins a real league slot keeps the **league** nick (`RaichuⒼ99`) — that branch runs first.
 - **Lucky/shiny** of a form keep via their own always-keep rules (per form) — orthogonal to the
@@ -517,6 +518,32 @@ keeper **without** a completeness set — Pikachu has 100+ costumes, so no "miss
   that hold a real league slot, or are lucky/shiny/hundo, keep as before.
 - `!` and `?` are stored literally. They never go into a GO search string (`FORM_SEARCH` has no Unown
   entries — in GO search `!` means NOT), the nick, or inline JS; HTML attributes go through `esc()`.
+
+### Clone forms + final-stage forms (#172, v3.5.100)
+- **Clone Pokémon** (Clone Raid Day, 19 Dec 2026: Clone Pikachu, Venusaur, Charizard, Blastoise) are
+  a cosmetic form Pokégenie can't see — it exports every one as `Form = Normal`. Tag them by hand
+  (🎨 Set Forms or 📥 Import Forms). Shiny Clones don't exist; moves are ignored as for any CSV.
+- `FORM_DROPDOWNS.Venusaur/Charizard/Blastoise` = `'Unknown'`, `'None'`, `'Clone'`, `'Pikachu Visor'`
+  (Visor from #77 kept). The three are `COSTUME_KEEPER_SPECIES`, **not** `COLLECTION_SETS`: untagged
+  and `'None'` members compete exactly as before (no "set pattern" review, no "missing" badge, Master
+  not stripped); a tagged member gets the per-form keeper above (`CharizardⓇ{IV%}`, Master stripped,
+  real Great/Ultra/Little wins untouched). There is no Mega logic in the engine, so nothing assumes
+  a tagged member can Mega Evolve.
+- **Final-stage forms.** `NON_EVOLVING_FORMS` (`data.js`, by species) lists tagged forms that can
+  never evolve — seeded with Clone Pikachu only (no Evolve button in game). The engine asks one
+  helper, `isFinalStageForm(p)`; a member it matches is final-stage:
+  - **no evolution target** — `applyFinalStageForm` clears `evolvedName/FormG/U/L` right after the
+    overrides are read, and `terminalEvoFor(p)` returns its own name. So no `G→Raichu` hint, no
+    Raichu alt nick, and it sits in no Raichu evo-target slot group (it never counts as "committed"
+    to Little or any league for the Pikachu→Raichu line);
+  - **no league slot** (G/U/L/M, tentative, affordable, refill, best-overall) — Pokégenie's
+    `Rank %`/dust for it describe Raichu, which it can't become, so those are zeroed (shown as `—`)
+    and the Master passes skip it. A high-rank Clone therefore never displaces a real candidate;
+  - **collection-only keeper** — best IV% per tagged form, nick `PikachuⓇ{IV%}`, star as for any
+    collection keeper. It stays in the Pikachu family card (grouping unchanged).
+  - Untagging re-reads the raw CSV values (every run re-parses the rows), so nothing is lost.
+- **To add another non-evolving costume:** add its exact string to `NON_EVOLVING_FORMS.Pikachu`
+  once it's confirmed in game (no Evolve button). No logic change. Don't guess.
 
 ### Pikachu costume list (#77; extended #163, v3.5.95)
 - The costume labels live in **one place only**: `FORM_DROPDOWNS.Pikachu` (`data.js`), `'Unknown'`

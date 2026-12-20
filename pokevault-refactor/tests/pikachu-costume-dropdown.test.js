@@ -87,9 +87,12 @@ describe('#77 — Pikachu costume dropdown data', () => {
   });
 
   it('Kanto starter families (all 3 stages) carry the Pikachu Visor — costume survives evolution', () => {
-    ['Bulbasaur', 'Ivysaur', 'Venusaur', 'Charmander', 'Charmeleon', 'Charizard',
-     'Squirtle', 'Wartortle', 'Blastoise'].forEach(sp => {
+    ['Bulbasaur', 'Ivysaur', 'Charmander', 'Charmeleon', 'Squirtle', 'Wartortle'].forEach(sp => {
       expect(FORM_DROPDOWNS[sp]).toEqual(['Unknown', 'Pikachu Visor']);
+    });
+    // #172: the final stages also take 'None' + 'Clone' (Clone Raid Day) — Visor kept.
+    ['Venusaur', 'Charizard', 'Blastoise'].forEach(sp => {
+      expect(FORM_DROPDOWNS[sp]).toEqual(['Unknown', 'None', 'Clone', 'Pikachu Visor']);
     });
   });
 
