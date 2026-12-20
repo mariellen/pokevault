@@ -51,4 +51,4 @@ Tag the clones with 🎨 Set Forms or a forms file, after the final Pokégenie r
 rows are keyed on Original Scan Date, which a rescan overwrites).
 
 ## PR URL
-(filled in after the PR is opened)
+https://github.com/mariellen/pokevault/pull/173

@@ -19,8 +19,7 @@ is driven by one list, `NON_EVOLVING_FORMS` in `data.js` (seeded with Clone only
 that can't evolve can be added later with a one-line change.
 Full Jest suite green (1094 passed); e2e runs in CI.
 **Owner:** YOU
-**Next action:** Review and merge the #172 PR once CI is green (link in
-`reviews/issue-172-clone-forms-impl-summary.md`), then tag the clones with 🎨 Set Forms or a forms
+**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/173 once CI is green, then tag the clones with 🎨 Set Forms or a forms
 file after the final Pokégenie rescan.
 _Updated: 20 Dec 2026_
 
