@@ -53,7 +53,7 @@ https://github.com/mariellen/pokevault/pull/178
 ## Deviations
 - The Lucky branch change in `applyFallbackSlotDecision` is not in the issue. Without it, a Lucky
   with no Pokégenie target would get `MagmarⓇ89` from `analyse()` but `MagmortarⓇ89` after any
-  override recompute (shiny toggle, cloud load). With it, both paths agree and the 5 Lucky rows above
+  override recompute (shiny toggle, cloud load). With it, both paths agree and the 4 Lucky rows above
   change (4 rows). If Mariellen prefers Lucky to keep its own name when Pokégenie gives no target, the
   fallback can be limited to non-Lucky Pokémon (one condition) and those 4 rows go back.
 
