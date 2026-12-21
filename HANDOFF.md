@@ -1,5 +1,5 @@
 # PokéVault Handoff
-_Last updated: 20 Dec 2026_
+_Last updated: 21 Dec 2026_
 
 > **How to use this file**
 > Open this whenever you come back to PokéVault.
@@ -10,7 +10,21 @@ _Last updated: 20 Dec 2026_
 
 ## 🔴 NEEDS YOU NOW
 
-### Clone forms + Clone Pikachu is final-stage (#172, v3.5.100)
+### Farfetch'd apostrophes + GO search tokens (#175, v3.5.101)
+**Status:** PR open from `feature/175-apostrophes-go-search`. `normSpeciesName()` (data.js) turns
+Pokégenie's curly `’` into `'` on `Name`/`Name (G/U/L)` before `analyse()` runs, so Galarian
+Farfetch'd keeps its Sirfetch'd target and nicks `Sirfetch'Ⓖ…`/`Sirfetch'Ⓤ…`. Every 🔍 copy (row, Me,
++Fam, bulk, Purify, Shiny, Cull, Merge, Collection Tracker) now goes through `goSpeciesToken`.
+On export 402 only 6 rows change, all Farfetch'd (Galar)/Sirfetch’d nicknames and targets; no
+decision, star or slot changes (full diff in the PR). Sirfetch’d rows now display and nick with a
+straight `'`. Full Jest suite green (1136 passed); e2e runs in CI.
+**Owner:** YOU
+**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/177 once CI is green, then check
+the tokens in GO (`farfetchd`, `mrmime`, `mimejr`, `tapukoko`, `flabebe`, `nidoran♂`, `nidoran♀`).
+See `reviews/175-impl-summary.md`.
+_Updated: 21 Dec 2026_
+
+### Clone forms + Clone Pikachu is final-stage (#172, v3.5.100) — ✅ MERGED (PR #173)
 **Status:** PR open from `feature/172-clone-forms`. Venusaur/Charizard/Blastoise get `None` and `Clone`
 in their form lists (Pikachu Visor kept) and become costume-keeper species, so the best IV% Clone of
 each is kept as `NameⓇ{IV%}`; untagged/`None` ones behave exactly as before. A Pikachu tagged `Clone`

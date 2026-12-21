@@ -361,7 +361,7 @@ function buildGoSearchStr(primaryName, members) {
     'Midnight':'midnight','Dusk':'dusk','Hero':'hero',
     'Aria':'aria','Land':'land','Sky':'sky','Roaming':'roaming',
   };
-  const parts=[primaryName];
+  const parts=[goSpeciesToken(primaryName)]; // #175: never the raw name
   if(famGenders.length===1) parts.push(famGenders[0]==='♂'?'male':'female');
   if(famFormOverride&&FORM_SEARCH&&FORM_SEARCH[famFormOverride.vivillonPattern]){
     parts.push(FORM_SEARCH[famFormOverride.vivillonPattern]);
@@ -395,7 +395,7 @@ function buildFamilySearchStr(members) {
     const key=p.name+'|'+form;
     if(seen.has(key)) return;
     seen.add(key);
-    const sp=[p.name.toLowerCase()];
+    const sp=[goSpeciesToken(p.name)]; // #175: never the raw name
     // Gender: if all members of this name+form share a gender, append it
     const nameMembers=members.filter(m=>m.name===p.name&&(m.form||'')=== form);
     const genders=[...new Set(nameMembers.map(m=>m.gender).filter(Boolean))];
@@ -411,6 +411,19 @@ function buildFamilySearchStr(members) {
     parts.push(sp.join('&'));
   });
   return parts.join(',')+'&!variant';
+}
+
+// #175: 🔍 + Fam / cull-modal family string — every family species name (owned + evo targets
+// + DB family), comma-joined as goSpeciesToken tokens, then the regional form filter:
+// a regional family gets '&<form>', otherwise '&!<form>' for each regional form the user
+// owns of any of these species. Raw names (Farfetch'd, Mr. Mime, Tapu Koko) never appear.
+function buildFamilyNamesSearchStr(allNames, regionalForm){
+  const REGIONAL_TAGS=['Alola','Galar','Hisui','Paldea'];
+  const tokens=[...new Set((allNames||[]).map(goSpeciesToken).filter(Boolean))];
+  if(REGIONAL_TAGS.includes(regionalForm)) return tokens.join(',')+'&'+regionalForm.toLowerCase();
+  const excl=REGIONAL_TAGS.filter(tag=>(typeof allPokemon!=='undefined'?allPokemon:[])
+    .some(p=>(allNames||[]).includes(p.name)&&p.form===tag));
+  return tokens.join(',')+(excl.length?'&!'+excl.map(e=>e.toLowerCase()).join('&!'):'');
 }
 
 function renderFamily(fam,isOpen){
@@ -438,16 +451,7 @@ function renderFamily(fam,isOpen){
   const evoTargetNames=[...new Set([...csvEvoNames,...validEvoNames])].filter(n=>!FAM_STANDALONE.has(n));
   const dbFamily=typeof getFullFamily==='function'?getFullFamily(primaryName):null;
   const famAllNames=dbFamily?[...new Set([...ownedNames,...dbFamily])]:[...new Set([...ownedNames,...evoTargetNames])];
-  const REGIONAL_TAGS=['Alola','Galar','Hisui','Paldea'];
-  const famRegionalForm=members[0]?.form||'';
-  const isRegionalFamily=REGIONAL_TAGS.includes(famRegionalForm);
-  let familySearchStr;
-  if(isRegionalFamily){
-    familySearchStr=famAllNames.join(',')+'&'+famRegionalForm.toLowerCase();
-  }else{
-    const exclusions=REGIONAL_TAGS.filter(tag=>allPokemon.some(p=>famAllNames.includes(p.name)&&p.form===tag));
-    familySearchStr=famAllNames.join(',')+(exclusions.length?'&!'+exclusions.map(e=>e.toLowerCase()).join('&!'):'');
-  }
+  const familySearchStr=buildFamilyNamesSearchStr(famAllNames,members[0]?.form||'');
   const goSearchEsc=goSearchStr.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
   const famSearchEsc=familySearchStr.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
   const nameEsc=primaryName.replace(/"/g,'&quot;');
@@ -748,16 +752,7 @@ function renderFamilyFiltered(fam,isOpen,activeLeagues,rankMap){
   const evoTargetNames=[...new Set([...csvEvoNames,...validEvoNames])].filter(n=>!FAM_STANDALONE.has(n));
   const dbFamily=typeof getFullFamily==='function'?getFullFamily(primaryName):null;
   const famAllNames=dbFamily?[...new Set([...ownedNames,...dbFamily])]:[...new Set([...ownedNames,...evoTargetNames])];
-  const REGIONAL_TAGS=['Alola','Galar','Hisui','Paldea'];
-  const famRegionalForm=members[0]?.form||'';
-  const isRegionalFamily=REGIONAL_TAGS.includes(famRegionalForm);
-  let familySearchStr;
-  if(isRegionalFamily){
-    familySearchStr=famAllNames.join(',')+'&'+famRegionalForm.toLowerCase();
-  }else{
-    const exclusions=REGIONAL_TAGS.filter(tag=>allPokemon.some(p=>famAllNames.includes(p.name)&&p.form===tag));
-    familySearchStr=famAllNames.join(',')+(exclusions.length?'&!'+exclusions.map(e=>e.toLowerCase()).join('&!'):'');
-  }
+  const familySearchStr=buildFamilyNamesSearchStr(famAllNames,members[0]?.form||'');
   const goSearchEsc=goSearchStr.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
   const famSearchEsc=familySearchStr.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
   const nameEsc=primaryName.replace(/"/g,'&quot;');
@@ -1159,7 +1154,7 @@ function openPurifyModal(){
            already-purified individual), "IV" copies pre-purify IVs for comparison (not a
            search string or a nick), and this nick is the PROJECTED post-purify nick, not
            p.nickname. All three already route through the shared copyGoSearch handler. -->
-      <button class="copy-search-btn" onclick="copyGoSearch('${p.name}&cp${p.cp}&shadow',this)" title="Copy name+CP+shadow to find in GO/Pokégenie">🔍</button>
+      <button class="copy-search-btn" onclick="copyGoSearch('${goSpeciesToken(p.name)}&cp${p.cp}&shadow',this)" title="Copy name+CP+shadow to find in GO/Pokégenie">🔍</button>
       <button class="copy-search-btn" onclick="copyGoSearch('${ivStr}',this)" title="Copy IVs to search in Pokégenie">IV</button>
       <span onclick="copyGoSearch('${purifyNick}',this)" style="font-family:monospace;color:var(--gold);cursor:pointer;font-size:12px;padding:2px 6px;border:1px solid var(--border);border-radius:4px;white-space:nowrap" title="Click to copy purified nick">${esc(purifyNick)}</span>
     </div>`;
@@ -1245,7 +1240,7 @@ function openShinyModal(){
     const decLabel=p.decision==='protected'?'protected':p.decision||'—';
 
     const nick=p.nickname||'';
-    const searchStr=(p.name+'&cp'+p.cp).replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+    const searchStr=(goSpeciesToken(p.name)+'&cp'+p.cp).replace(/&/g,'&amp;').replace(/"/g,'&quot;');
 
     return `<div style="display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center;
         padding:8px 12px;border-bottom:1px solid var(--border);font-size:12px">
@@ -1494,7 +1489,7 @@ function renderSpecialTradesView(body, filteredSpecies) {
         const numStr = String(s.pokedex_number).padStart(3, '0');
         const safeName = s.name.replace(/'/g, "\\'");
         const reasonClass = reason === 'Not owned' ? 'dex-notice-grey' : 'dex-notice-amber';
-        return `<div class="dex-row" onclick="navigator.clipboard?.writeText('${safeName}')" title="Tap to copy GO search string">
+        return `<div class="dex-row" onclick="navigator.clipboard?.writeText(goSpeciesToken('${safeName}'))" title="Tap to copy GO search string">
   <div class="dex-row-main">
     <span class="dex-num">#${numStr}</span>
     <button class="dex-name-link" onclick="event.stopPropagation();dexNavigate('${safeName}')">${esc(s.name)}</button>
@@ -2155,15 +2150,14 @@ function renderDexMissingView(body, filteredSpecies) {
 
     // #121: safeName only escapes a stray apostrophe for the inline onclick string — checked
     // is re-read from dexSelected (not the DOM) so a row keeps its tick after any bugfix re-render.
-    const lowerName = s.name.toLowerCase();
-    const checked = dexSelected.has(lowerName) ? 'checked' : '';
+    const checked = dexSelected.has(goSpeciesToken(s.name)) ? 'checked' : ''; // #175: keyed by GO token
     // #155: species owned overall but missing a tracked form (not species-level missing —
     // those never get a sub-line, see the brief's "show the row exactly as today" rule).
     const formsMissing = missingFormsByNum.get(s.pokedex_number);
     const formsMissingHtml = formsMissing && formsMissing.length
       ? `<div class="dex-missing-forms">Missing forms: ${esc(formsMissing.join(', '))}</div>`
       : '';
-    return `<div class="dex-row dex-row-missing${!s.is_in_go ? ' dex-not-in-go' : ''}" onclick="navigator.clipboard?.writeText('${safeName}')" title="Tap to copy GO search string">
+    return `<div class="dex-row dex-row-missing${!s.is_in_go ? ' dex-not-in-go' : ''}" onclick="navigator.clipboard?.writeText(goSpeciesToken('${safeName}'))" title="Tap to copy GO search string">
   <div class="dex-row-main">
     <input type="checkbox" class="dex-row-check" ${checked} onclick="event.stopPropagation()" onchange="toggleDexSelection('${safeName}',this.checked)" aria-label="Select ${esc(s.name)}">
     <span class="dex-num">#${numStr}</span>
@@ -2181,7 +2175,7 @@ function renderDexMissingView(body, filteredSpecies) {
 
 // #121: Collection Tracker row selection — per-row checkbox + copy icon, header running string.
 function toggleDexSelection(name, checked){
-  const n = name.toLowerCase();
+  const n = goSpeciesToken(name); // #175: the running string is a GO search, so store tokens
   if (checked) dexSelected.add(n); else dexSelected.delete(n);
   updateDexSelectionBar();
 }
@@ -2208,7 +2202,7 @@ function copyDexSelection(){
 }
 
 function copyDexRowName(name){
-  navigator.clipboard.writeText(name.toLowerCase())
+  navigator.clipboard.writeText(goSpeciesToken(name)) // #175
     .then(() => showToast('Copied!'))
     .catch(() => showToast('Copy failed — use Ctrl+C'));
 }
@@ -2312,16 +2306,7 @@ function openCullModal(focusFam){
     const evoTargetNames=fam.members.flatMap(p=>[p.evolvedNameG,p.evolvedNameU,p.evolvedNameL].filter(Boolean)).filter(n=>!FAM_STANDALONE.has(n));
     const dbFamily=typeof getFullFamily==='function'?getFullFamily(fam.primaryName):null;
     const allNames=dbFamily?[...new Set([...ownedNames,...dbFamily])]:[...new Set([...ownedNames,...evoTargetNames])];
-    const REGIONAL_TAGS=['Alola','Galar','Hisui','Paldea'];
-    const famRegionalForm=fam.members[0]?.form||'';
-    const isRegional=REGIONAL_TAGS.includes(famRegionalForm);
-    let searchStr;
-    if(isRegional){
-      searchStr=allNames.join(',')+'&'+famRegionalForm.toLowerCase();
-    }else{
-      const excl=REGIONAL_TAGS.filter(tag=>allPokemon.some(p=>allNames.includes(p.name)&&p.form===tag));
-      searchStr=allNames.join(',')+(excl.length?'&!'+excl.map(e=>e.toLowerCase()).join('&!'):'');
-    }
+    const searchStr=buildFamilyNamesSearchStr(allNames,fam.members[0]?.form||'');
     const searchEsc=searchStr.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
     const nameEsc=fam.primaryName.replace(/"/g,'&quot;');
     const {tier:cullTier='none'}=fam.completeness||{};
@@ -2387,7 +2372,7 @@ function openMergeModal(scrollToKey){
       const iv=`${p.atkIV}/${p.defIV}/${p.staIV}`;
       const catchStr=p.catchDate||'<span style="color:var(--gold)">no date</span>';
       const origStr=p.originalScanDate||'—';
-      const searchStr=(p.name.toLowerCase()+'&cp'+(p.cp||0)).replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+      const searchStr=(goSpeciesToken(p.name)+'&cp'+(p.cp||0)).replace(/&/g,'&amp;').replace(/"/g,'&quot;');
       return `<div style="padding:3px 0 3px 12px">
         <button class="merge-copy-btn" data-search="${searchStr}" onclick="event.stopPropagation();copyGoSearch(this.dataset.search,this)" title="Copy GO search: ${searchStr}"><span style="font-weight:700;font-size:12px">${esc(p.name)} CP:${p.cp} ${iv}</span></button>
         <div style="font-size:9px;color:var(--muted);margin-top:1px">catch:${catchStr}&nbsp;&nbsp;orig:${origStr}</div>

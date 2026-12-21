@@ -35,9 +35,13 @@ const esc = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replac
 // Hyphens are kept — GO accepts them (Ho-Oh → "ho-oh"). Spaces, dots, colons and
 // apostrophes are dropped ("Tapu Koko"→"tapukoko", "Mr. Mime"→"mrmime",
 // "Type: Null"→"typenull", "Farfetch'd"→"farfetchd"); é is folded to e (Flabébé).
+// #175: this is the ONLY way a species name gets into a GO search string — every builder
+// (row 🔍, 🔍 Me, 🔍 + Fam, bulk, cull, merge, Collection Tracker copy) goes through it, so
+// a token that GO doesn't accept is a one-line fix here. Curly apostrophes (Sirfetch’d) are
+// dropped like straight ones, and a 'Name|Form' evo target keeps only the species name.
 function goSpeciesToken(name){
-  return String(name||'').toLowerCase()
-    .replace(/[.\s:']/g,'')
+  return String(name||'').split('|')[0].toLowerCase()
+    .replace(/[.\s:'\u2018\u2019\u201B\u02BC\u0060\u00B4]/g,'')
     .replace(/é/g,'e');
 }
 
@@ -229,7 +233,7 @@ function buildRow(p){
   })();
 
   const genderStr=p.gender==='♂'?' <span style="color:#6fa8dc;font-size:10px">♂</span>':p.gender==='♀'?' <span style="color:#ea9999;font-size:10px">♀</span>':'';
-  const rowSearchEsc=(p.name.toLowerCase()+'&cp'+(p.cp||0)).replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+  const rowSearchEsc=(goSpeciesToken(p.name)+'&cp'+(p.cp||0)).replace(/&/g,'&amp;').replace(/"/g,'&quot;');
   // #107: red-starred / trade-decision rows get a clipboard icon that copies a Pokégenie
   // search string (CP + raw IVs) — the fastest way to find that exact individual to delete.
   const isCullCandidate=(p.starType==='red'||p.decision==='trade');

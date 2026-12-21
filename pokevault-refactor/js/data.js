@@ -7,6 +7,32 @@
 // RULES defined in config.js
 
 // ═══════════════════════════════════════════════
+// SPECIES-NAME NORMALISATION (#175)
+// ═══════════════════════════════════════════════
+// Pokégenie is inconsistent about apostrophes: Farfetch'd arrives with a straight ' in Name but
+// its evolution arrives as Sirfetch’d (curly ’) in Name (G/U/L). This is the ONE helper that turns
+// every apostrophe-like character into a straight ' so names compare and look up consistently
+// (VALID_EVOLUTIONS, family keys, BEST_MOVES, base stats). analyse() runs every CSV row through
+// normaliseRowSpeciesNames() before doing anything else; data tables use the straight spelling.
+const SPECIES_APOSTROPHES_RE = /[\u2018\u2019\u201B\u02BC\u0060\u00B4\u2032]/g;
+function normSpeciesName(name) {
+  return typeof name === 'string' ? name.replace(SPECIES_APOSTROPHES_RE, "'") : name;
+}
+const SPECIES_NAME_COLUMNS = ['Name', 'Name (G)', 'Name (U)', 'Name (L)'];
+// Returns the row itself when nothing changes (the common case), otherwise a shallow copy —
+// the caller's row objects are never mutated.
+function normaliseRowSpeciesNames(r) {
+  if (!r) return r;
+  let out = r;
+  SPECIES_NAME_COLUMNS.forEach(col => {
+    const v = r[col];
+    const n = normSpeciesName(v);
+    if (n !== v) { if (out === r) out = { ...r }; out[col] = n; }
+  });
+  return out;
+}
+
+// ═══════════════════════════════════════════════
 // SHADOW-SPECIFIC MOVESETS (differ from normal)
 // ═══════════════════════════════════════════════
 const SHADOW_MOVES = {
@@ -421,7 +447,9 @@ const VALID_EVOLUTIONS = {
   'Ekans':['Arbok'],'Electabuzz':['Electivire'],'Electrike':['Manectric'],
   'Elekid':['Electabuzz','Electivire'],'Elgyem':['Beheeyem'],
   'Espurr':['Meowstic'],'Exeggcute':['Exeggutor'],
-  'Farfetch’d':['Sirfetch’d'],'Feebas':['Milotic'],
+  // #175: straight apostrophe, same as the 'Farfetch\'d|Galar' entry below. Pokégenie's names are
+  // normalised by normSpeciesName() before any lookup, so the curly ’ it sends for Sirfetch’d matches.
+  'Farfetch\'d':['Sirfetch\'d'],'Feebas':['Milotic'],
   'Fennekin':['Braixen','Delphox'],'Ferroseed':['Ferrothorn'],
   'Fidough':['Dachsbun'],'Finneon':['Lumineon'],
   'Flaaffy':['Ampharos'],

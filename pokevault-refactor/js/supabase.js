@@ -654,6 +654,8 @@ async function loadEvolutionChains() {
 // Returns null if chain data not yet loaded or species not found.
 function getFullFamily(speciesName) {
   if (!evolutionChainsLoaded) return null;
+  // #175: the chain table uses the straight apostrophe (Farfetch'd, Sirfetch'd)
+  if (typeof normSpeciesName === 'function') speciesName = normSpeciesName(speciesName);
   const row = evolutionChainsBySpecies[speciesName];
   if (!row) return null;
   if (row.is_standalone) return [speciesName];
