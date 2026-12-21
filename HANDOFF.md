@@ -15,10 +15,9 @@ _Last updated: 21 Dec 2026_
 Pokégenie's curly `’` into `'` on `Name`/`Name (G/U/L)` before `analyse()` runs, so Galarian
 Farfetch'd keeps its Sirfetch'd target and nicks `Sirfetch'Ⓖ…`/`Sirfetch'Ⓤ…`. Every 🔍 copy (row, Me,
 +Fam, bulk, Purify, Shiny, Cull, Merge, Collection Tracker) now goes through `goSpeciesToken`.
-Export 402 wasn't available, so the before/after diff in the PR is from the repo fixtures (0 changes)
-and a 402-like synthetic export (only Farfetch'd/Sirfetch'd rows change). Run
-`scripts/compare-analyse.js` on export 402 locally for the real diff. Sirfetch’d rows now display and
-nick with a straight `'`. Full Jest suite green (1136 passed); e2e runs in CI.
+On export 402 only 6 rows change, all Farfetch'd (Galar)/Sirfetch’d nicknames and targets; no
+decision, star or slot changes (full diff in the PR). Sirfetch’d rows now display and nick with a
+straight `'`. Full Jest suite green (1136 passed); e2e runs in CI.
 **Owner:** YOU
 **Next action:** Review and merge https://github.com/mariellen/pokevault/pull/177 once CI is green, then check
 the tokens in GO (`farfetchd`, `mrmime`, `mimejr`, `tapukoko`, `flabebe`, `nidoran♂`, `nidoran♀`).

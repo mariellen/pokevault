@@ -36,13 +36,11 @@ validateEvo dropped every Galarian Farfetch'd target (36 warnings on export 402)
 used the raw name, so 🔍 copied strings GO can't parse for 178 rows of export 402.
 
 ## Analysis diff
-Export 402 wasn't available in the session (gitignored; not in the repo or project files).
-- Repo fixtures (`poke_genie_fixture.csv`, `lycanroc_fixture.csv`, `synthetic-collection.csv`): 0 rows changed.
-- A 104-row synthetic export with every affected species: `[validateEvo]` warnings 16 → 0; 6 rows changed,
-  all Farfetch'd (Galar) or Sirfetch’d, nickname/targetEvo only (no decision, star or slot change).
-  Full list in the PR description.
-- Real diff: `node scripts/compare-analyse.js export402.csv /tmp/pv-main/pokevault-refactor/js js`
-  (after `git worktree add /tmp/pv-main main`).
+Export 402 (13,466 rows, supplied by Mariellen, not committed), `main` vs this branch via
+`scripts/compare-analyse.js`: `[validateEvo]` warnings 344 → 326 (all 18 removed were Galarian
+Farfetch'd → Sirfetch’d drops). 6 rows changed, all Farfetch'd (Galar) or Sirfetch’d, nickname/targetEvo
+only; no decision, star or slot changed anywhere; the 4 Kanto Farfetch'd rows are unchanged. Full list
+in the PR description. Repo fixtures: 0 rows changed. The export-402 smoke test passes locally.
 
 ## Test results
 `npx jest`: 60 suites, 1136 passed, 40 skipped, 1 todo. Reverting the row 🔍 fix fails three of the new
@@ -59,7 +57,6 @@ tests (checked). Playwright not run locally (browser download blocked); runs in 
   Tracker copies also used raw names; they now use `goSpeciesToken` too.
 
 ## Open questions
-- The export 402 diff still needs running locally (command above).
 - `'Farfetch\'d'` (Kanto key) keeps `['Sirfetch\'d']` as the issue asked. If Pokégenie ever gives a Kanto
   Farfetch'd a Sirfetch'd target it would now be kept; making that entry `[]` would encode "only Galar
   evolves". Not changed without your call.
