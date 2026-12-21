@@ -954,6 +954,19 @@ them on the losers fixes the modal and the nick together.
 
 ## 8. Family Grouping Rules
 
+### Species-name normalisation (#175, v3.5.101)
+Pokégenie is inconsistent about apostrophes: `Name` has `Farfetch'd` (straight `'`) but `Name (G/U/L)`
+has `Sirfetch’d` (curly `’`), so `validateEvo` used to drop every Galarian Farfetch'd → Sirfetch'd
+target. `normSpeciesName()` (data.js) is the one helper that turns curly/look-alike apostrophes into a
+straight `'`. `analyse()` (and `buildFamilyMap()`) run every row through `normaliseRowSpeciesNames()`
+first, on `Name`, `Name (G)`, `Name (U)`, `Name (L)` (a copy — the caller's CSV rows are untouched), so
+`VALID_EVOLUTIONS`, family keys, `BEST_MOVES`/`SHADOW_MOVES`, base stats (`normSpeciesId` also strips `’`),
+`EVO_OVERRIDES` targets and `getFullFamily()` all see one spelling. Data tables use the straight
+spelling (`'Farfetch\'d'` and `'Farfetch\'d|Galar'` both → `'Sirfetch\'d'`).
+- Consequence: a `Sirfetch’d` row is displayed and nicked as `Sirfetch'd` (straight), matching the
+  Galarian Farfetch'd keepers that now nick as `Sirfetch'Ⓖ…`/`Sirfetch'Ⓤ…` (12-char limit).
+- Only Galarian Farfetch'd evolves in GO; Kanto Farfetch'd with no Pokégenie target is unchanged.
+
 Implemented in `buildFamilyMap()`. Union-find on Pokémon Numbers with majority-vote evo-link
 detection (>40% threshold) so noisy data can't create spurious merges.
 
@@ -1107,8 +1120,9 @@ become `_idx0` etc. Diagnostic logging added in `applyOverridesToPokemon()`; ful
 - An evo-target match (e.g. "umbreon" finds Eevees) shows a banner and filters rows to those
   targeting that evo; each row shows a reason tag (e.g. `G→Umbreon`) when below 90%.
 - **🔍 Me** copies the GO search string for this form only (with `!variant` exclusions).
-- **🔍 + Fam** copies all family species names comma-joined for Pokégenie
-  (e.g. `Geodude,Graveler,Golem`).
+- **🔍 + Fam** copies all family species names comma-joined for Pokégenie, as `goSpeciesToken`
+  tokens (e.g. `geodude,graveler,golem`; `farfetchd,sirfetchd&galar`) — built by
+  `buildFamilyNamesSearchStr()` (app.js), shared with the Cull modal's 🔍 Fam.
 - **🔍⭐** (June 2026, F1) copies a GO-compatible `species&cpNNN,...` bulk search for ALL
   recommended keepers in the family (gold + green stars = `decision==='keep' && suggestStar`).
   Paste into GO → select all → bulk-star in Pokégenie. Hidden when the family has no keepers.
@@ -1117,6 +1131,19 @@ become `_idx0` etc. Diagnostic logging added in `applyOverridesToPokemon()`; ful
   - **Token rule** (`goSpeciesToken`, `render.js`): lowercase, keep hyphens (`Ho-Oh`→`ho-oh`),
     strip spaces/dots/colons/apostrophes (`Tapu Koko`→`tapukoko`, `Mr. Mime`→`mrmime`,
     `Farfetch'd`→`farfetchd`), fold `é`→`e` (`Flabébé`→`flabebe`). Identical name+cp pairs de-duped.
+    Curly apostrophes (`Sirfetch’d`→`sirfetchd`) are stripped too, and a `Name|Form` evo target keeps
+    only the species (`Arcanine|Hisui`→`arcanine`). `Nidoran♂`/`Nidoran♀` keep the symbol.
+
+### All GO search strings go through `goSpeciesToken` (#175, v3.5.101)
+Every string a 🔍 copies is built from `goSpeciesToken(name)`, never the raw species name: the main-list
+row 🔍, 🔍 Me (`buildGoSearchStr`), `buildFamilySearchStr`, 🔍 + Fam and the Cull modal's 🔍 Fam
+(`buildFamilyNamesSearchStr`), 🔍⭐/🔍🔀/red bulk strings (`buildBulkCpSearch`), the Purify modal 🔍
+(`token&cpNNN&shadow`), the Shiny modal 🔍 Me, the Merge modal per-member 🔍, the modal row helper
+(`renderSearchCopyButton`) and the Collection Tracker copy/selection string. Before #175 four of these
+emitted `farfetch'd&cp…`, `mr. mime&cp…`, `tapu koko&cp…`, which GO can't parse. If GO turns out
+to want a different token for a species, change `goSpeciesToken` only — it is the single place.
+`tests/issue-175-apostrophes-go-search.test.js` drives every builder with Farfetch'd, Mr. Mime and
+Tapu Koko rows and locks the source against `name.toLowerCase()+'&…` / `p.name+'&cp'` patterns.
 
 ---
 

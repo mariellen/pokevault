@@ -33,6 +33,8 @@ const FORM_SPLIT_FORMS = new Set(['Alola','Galar','Hisui','Paldea',
 ]);
 
 function buildFamilyMap(rows) {
+  // #175: one apostrophe spelling for every Name/Name (G/U/L) (idempotent — analyse() already did it).
+  rows = (rows || []).map(normaliseRowSpeciesNames);
   // Fast O(n) approach: group by Pokemon Number using a single pass
   // Then merge families using majority-vote on evolution targets
   // Uses a simple name->number lookup built in one pass
@@ -680,6 +682,7 @@ function fitName(name, mid, suf, maxLen) {
 // MOVE EVALUATOR
 // ═══════════════════════════════════════════════
 function evalMoves(name, qm, cm1, cm2, isShadow, isPurified) {
+  name = normSpeciesName(name); // #175
   // Use shadow moves if available and pokemon is shadow (and not being purified)
   const moveDb = (isShadow && !isPurified && SHADOW_MOVES[name]) ? SHADOW_MOVES : BEST_MOVES;
   // Always flag Frustration as needing TM
@@ -752,7 +755,7 @@ function formatDust(n){return n>=1000?(n/1000).toFixed(0)+'k':String(n);}
 // ═══════════════════════════════════════════════
 function normSpeciesId(name) {
   return (name || '').toLowerCase()
-    .replace(/['.♀♂:é]/g, s => s === 'é' ? 'e' : '')
+    .replace(/['’‘.♀♂:é]/g, s => s === 'é' ? 'e' : '')
     .replace(/[\s\-]+/g, '_')
     .replace(/_+/g, '_')
     .replace(/^_|_$/, '');
@@ -901,6 +904,9 @@ const slotEvoTarget = (p, lg) => {
 // MAIN ANALYSIS
 // ═══════════════════════════════════════════════
 function analyse(rows) {
+  // #175: normalise apostrophes in species names first (Pokégenie sends Farfetch'd with ' but
+  // Sirfetch’d with ’), so every name comparison and lookup below sees one spelling.
+  rows = (rows || []).map(normaliseRowSpeciesNames);
   // Build family map (robust against bad scans, separates regional variants)
   const getFamKey = buildFamilyMap(rows);
   // Evo targets that are standalone families — not valid evo paths for slot assignment
@@ -925,7 +931,8 @@ function analyse(rows) {
     const pForm = r['Form'] || '';
     const REGIONAL_FORMS_VE = ['Alola', 'Galar', 'Hisui', 'Paldea'];
     const isRegionalPoke = REGIONAL_FORMS_VE.includes(pForm);
-    const validateEvo = name => {
+    const validateEvo = rawName => {
+      const name = normSpeciesName(rawName); // #175: EVO_OVERRIDES targets don't pass through row normalisation
       if (!name || name === r['Name']) return '';
       const formKey = isRegionalPoke ? r['Name'] + '|' + pForm : null;
       const validEvos = (formKey && typeof VALID_EVOLUTIONS !== 'undefined' && VALID_EVOLUTIONS[formKey])
