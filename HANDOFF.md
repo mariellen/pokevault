@@ -18,7 +18,7 @@ what the Pokémon will become: `TyruntⓇ98*` → `TyrantruⓇ98*`, `TyruntⓇ84
 Export 402: 81 nicknames change (76 from the issue + 5 Lucky-no-league via the fallback), nothing
 else changes. Full Jest suite green (1112 passed); e2e runs in CI.
 **Owner:** YOU
-**Next action:** Review and merge PR_URL once CI is green. Merge #177 (v3.5.101) first; this PR then
+**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/178 once CI is green. Merge #177 (v3.5.101) first; this PR then
 needs main merged in (version stays 3.5.102). Old in-game nicks stay until renamed by hand.
 See `reviews/174-impl-summary.md`.
 _Updated: 22 Dec 2026_

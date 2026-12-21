@@ -48,7 +48,7 @@ Hundos use the evolved name too (decided by Mariellen, 22 Dec 2026).
   `lycanroc_fixture.csv` none.
 
 ## PR URL
-PR_URL
+https://github.com/mariellen/pokevault/pull/178
 
 ## Deviations
 - The Lucky branch change in `applyFallbackSlotDecision` is not in the issue. Without it, a Lucky
