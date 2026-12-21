@@ -1,5 +1,5 @@
 # PokéVault Handoff
-_Last updated: 20 Dec 2026_
+_Last updated: 22 Dec 2026_
 
 > **How to use this file**
 > Open this whenever you come back to PokéVault.
@@ -9,6 +9,19 @@ _Last updated: 20 Dec 2026_
 ---
 
 ## 🔴 NEEDS YOU NOW
+
+### Ⓡ holding nick names the evolution target (#174, v3.5.102)
+**Status:** PR open from `feature/174-holding-nick-evo-target`. The Ⓡ holding nick (best in family,
+best shadow, purified best-in-family, Lucky with no league) and the hundo-no-league Ⓗ nick now use
+what the Pokémon will become: `TyruntⓇ98*` → `TyrantruⓇ98*`, `TyruntⓇ84` → `TyrantrumⓇ84`,
+`DratiniⒽ` → `DragoniteⒽ`. Pokégenie's target first, `terminalEvoFor` only as fallback.
+Export 402: 81 nicknames change (76 from the issue + 5 Lucky-no-league via the fallback), nothing
+else changes. Full Jest suite green (1112 passed); e2e runs in CI.
+**Owner:** YOU
+**Next action:** Review and merge PR_URL once CI is green. Merge #177 (v3.5.101) first; this PR then
+needs main merged in (version stays 3.5.102). Old in-game nicks stay until renamed by hand.
+See `reviews/174-impl-summary.md`.
+_Updated: 22 Dec 2026_
 
 ### Clone forms + Clone Pikachu is final-stage (#172, v3.5.100)
 **Status:** PR open from `feature/172-clone-forms`. Venusaur/Charizard/Blastoise get `None` and `Clone`
