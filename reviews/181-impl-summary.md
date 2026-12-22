@@ -27,7 +27,7 @@ Full Jest suite: 60 suites, 1150 passed, 40 skipped, 1 todo. 10 of the new tests
 code. e2e runs in CI only (Playwright browsers can't be downloaded in this session).
 
 ## PR
-See HANDOFF.md.
+https://github.com/mariellen/pokevault/pull/183
 
 ## Deviations
 - The issue's test list covers Dmax/Gmax "not re-added"; I also added 2b, a forms row that owns a

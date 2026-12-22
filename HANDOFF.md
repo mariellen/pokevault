@@ -18,7 +18,7 @@ Available only. With ✗ Evolvable on, a missing form is hidden when an earlier 
 form (Red Flabébé hides Red on Floette/Florges; Scatterbug → Vivillon; Deerling → Sawsbuck).
 Full Jest suite green (1150 passed); e2e runs in CI.
 **Owner:** YOU
-**Next action:** Review and merge PR_URL_181 once CI is green. See `reviews/181-impl-summary.md`.
+**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/183 once CI is green. See `reviews/181-impl-summary.md`.
 _Updated: 22 Dec 2026_
 
 ### Farfetch'd apostrophes + GO search tokens (#175, v3.5.101)
