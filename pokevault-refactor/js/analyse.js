@@ -327,9 +327,13 @@ function applyFallbackSlotDecision(p, isLegendary) {
   if (slot === 'lucky') {
     if (p.slots.includes('lucky')) {
       p.decision='keep'; p.reason='Lucky — always keep';
-      // Lucky with a qualifying league gets circled-letter nick; fallback to Ⓡ for Master
-      const luckyLeague = ['U','G','L','M'].find(l => (p['rankPct'+l]||0) >= RULES.keepThreshold);
-      p.nickname=buildNickname(p, luckyLeague || 'M');
+      // Lucky with a qualifying capped league gets circled-letter nick; otherwise the Ⓡ holding
+      // nick. #174: that is the 'lucky' slot (not 'M'), so analyse() and every recompute path
+      // (resolveNickSlot → 'lucky') build the same nick, named after the evolution target.
+      // Same output as the old 'M' fallback (no Master win reaches here, so it was Ⓡ{rankPctM}
+      // too) except that the target now falls back to terminalEvoFor() when Pokégenie gives none.
+      const luckyLeague = ['U','G','L'].find(l => (p['rankPct'+l]||0) >= RULES.keepThreshold);
+      p.nickname=buildNickname(p, luckyLeague || 'lucky');
     } else if (p.slots.includes('best_overall')) {
       p.decision='keep'; p.reason=isLegendary?'Best Legendary — keep':'Best in family — keep';
       p.nickname=buildNickname(p,'lucky');
@@ -385,15 +389,21 @@ function buildNickname(p, slot, convention) {
   if (slot==='G' && p.evolvedNameG) { base=p.evolvedNameG; evolvedFormForSlot=p.evolvedFormG||''; }
   else if (slot==='U' && p.evolvedNameU) { base=p.evolvedNameU; evolvedFormForSlot=p.evolvedFormU||''; }
   else if (slot==='L' && p.evolvedNameL) { base=p.evolvedNameL; evolvedFormForSlot=p.evolvedFormL||''; }
-  else if (slot==='M' || slot==='dynamax' || slot==='gigantamax') {
+  else if (slot==='M' || slot==='dynamax' || slot==='gigantamax' || slot==='lucky') {
     base=p.evolvedNameU||p.evolvedNameG||p.name;
     evolvedFormForSlot=p.evolvedFormU||p.evolvedFormG||'';
     // #60: Dmax/Gmax are raid power-ups, so show the FINAL evolution even when Pokégenie
     // recommends staying unevolved for PvP (Name(G/U)=base → evolvedName* empty → base fell
-    // back to the species, e.g. Electabuzz). Only the dmax/gmax slots (Master keeps its
-    // PvP-recommended evo), only when base wasn't already an evo, and only when the terminal
-    // evolution is unambiguous — branching families (Eevee, Kanto Meowth) keep the base name.
-    if ((slot==='dynamax'||slot==='gigantamax') && base===p.name && typeof terminalEvo==='function') {
+    // back to the species, e.g. Electabuzz). Only when base wasn't already an evo, and only when
+    // the terminal evolution is unambiguous — branching families (Eevee, Kanto Meowth) keep the
+    // base name. Master keeps its PvP-recommended evo (no terminalEvo fallback).
+    // #174: the shared 'lucky' holding slot (Lucky-no-league, best_overall, shadow, purified
+    // best-in-family, hundo-no-league) names the Pokémon after what it will become, same as the
+    // Master slot: Pokégenie's target first (Name (U) then Name (G)), terminalEvoFor() only as the
+    // fallback — terminalEvo returns the species itself for lines whose VALID_EVOLUTIONS chain is
+    // incomplete (Cyndaquil, Larvitar…), so it must not override Pokégenie. terminalEvoFor keeps
+    // #172 final-stage forms (Clone Pikachu) on their own name.
+    if ((slot==='dynamax'||slot==='gigantamax'||slot==='lucky') && base===p.name && typeof terminalEvo==='function') {
       base = terminalEvoFor(p);
     }
   }
@@ -632,8 +642,9 @@ function buildNickname(p, slot, convention) {
     // Pure hundo with no league slot (not actually lucky): Ⓗ plus any other suffixes
     // (purified '*', shiny '※', move flags). nickSuf already includes Ⓗ (added when isHundo),
     // so emit an empty mid and let nickSuf carry Ⓗ…* — previously the suffix was discarded.
-    if (isHundo && !p.isLucky) return fitName(p.name, '', nickSuf, 12);
-    // Lucky with no league slot: BaseⓇIV — base is evo species name where applicable
+    // #174: named after the evolution target too (DratiniⒽ → DragoniteⒽ).
+    if (isHundo && !p.isLucky) return fitName(base, '', nickSuf, 12);
+    // Lucky with no league slot: BaseⓇIV — base is the evolution target (#174), set above
     const pv=Math.round(p.rankPctM||p.ivAvg||0);
     mid=LC.R+String(pv);
     return fitName(base, mid, nickSuf, 12);
