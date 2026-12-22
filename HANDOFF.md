@@ -10,6 +10,15 @@ _Last updated: 22 Dec 2026_
 
 ## 🔴 NEEDS YOU NOW
 
+### Family form filter: options from every species in the family (#185, v3.5.105)
+**Status:** PR open from `feature/185-family-form-filter-union`, branched from main. The family
+form filter now lists the forms of every species in the family, not only the primary's, so the
+Bulbasaur, Charmander and Squirtle families offer Clone and None when a final stage is present.
+Pikachu family unchanged. Full Jest suite green (1179 passed); e2e runs in CI.
+**Owner:** YOU
+**Next action:** Review and merge PR_URL_185 once CI is green. See `reviews/185-impl-summary.md`.
+_Updated: 22 Dec 2026_
+
 ### Dex Missing: forms rows respect filters + ✗ Evolvable on form lines (#181, v3.5.103)
 **Status:** PR open from `feature/181-dex-forms-respect-filters`. The Missing view's forms rows are
 now worked out before ✗ Evolvable / Excl. Family / Dmax / Gmax / ✨ Available only, and those filters

@@ -118,12 +118,29 @@ function moveHTML(p){
 // each real form (the 'Unknown' override sentinel is excluded). The actual show/hide runs
 // client-side in filterFamilyByForm() (app.js) against each row's data-form attribute — no
 // re-analysis. Returns '' for species without a dropdown so the header is unchanged.
-function formFilterSelect(primaryName, key){
-  const forms = (typeof FORM_DROPDOWNS !== 'undefined') && FORM_DROPDOWNS[primaryName];
-  if (!forms) return '';
+// #185: options are the union of FORM_DROPDOWNS for every species in the family (speciesNames =
+// the members' names), not just the primary's: the primary's own list first in its order, then
+// the other species' forms alphabetically. 'Unknown' is never an option; no duplicates. Without
+// speciesNames it falls back to the primary alone (old behaviour).
+function familyFormFilterOptions(primaryName, speciesNames){
+  if (typeof FORM_DROPDOWNS === 'undefined') return [];
+  const keep = f => f && f !== 'Unknown';
+  const primary = (FORM_DROPDOWNS[primaryName] || []).filter(keep);
+  const seen = new Set(primary);
+  const extra = [];
+  [...new Set(speciesNames || [])].forEach(n => {
+    (FORM_DROPDOWNS[n] || []).filter(keep).forEach(f => { if (!seen.has(f)) { seen.add(f); extra.push(f); } });
+  });
+  extra.sort((a, b) => a.localeCompare(b));
+  return [...new Set(primary)].concat(extra);
+}
+
+function formFilterSelect(primaryName, key, speciesNames){
+  const forms = familyFormFilterOptions(primaryName, speciesNames);
+  if (!forms.length) return '';
   const active = (typeof formFilterActiveByKey !== 'undefined') ? (formFilterActiveByKey[key] || '') : '';
   const opts = [`<option value="__all__"${!active ? ' selected' : ''}>All forms</option>`].concat(
-    forms.filter(f => f && f !== 'Unknown').map(f =>
+    forms.map(f =>
       `<option value="${esc(f)}"${active === f ? ' selected' : ''}>${esc(f)}</option>`)
   ).join('');
   // #109: key can contain an apostrophe (e.g. Oricorio's "Pa'u" form) — esc() doesn't escape
