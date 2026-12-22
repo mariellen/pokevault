@@ -17,7 +17,7 @@ sub-line too, so Missing + Shiny shows which Deerling seasons, Vivillon patterns
 have no shiny yet. ✗ Evolvable and the other filters behave as in #181. Full Jest suite green
 (1159 passed); e2e runs in CI.
 **Owner:** YOU
-**Next action:** Merge #181 first, then review and merge PR_URL_182 once CI is green. Open question:
+**Next action:** Merge #181 first, then review and merge https://github.com/mariellen/pokevault/pull/184 once CI is green. Open question:
 do you want a way to hide forms that can't be obtained (e.g. shiny Fancy / Poké Ball Vivillon)?
 See `reviews/182-impl-summary.md`.
 _Updated: 22 Dec 2026_

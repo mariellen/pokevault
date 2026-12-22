@@ -18,7 +18,7 @@ Full Jest suite: 60 suites, 1159 passed, 40 skipped, 1 todo. 4 of the new tests 
 code. e2e runs in CI only.
 
 ## PR
-PR_URL_182 (branched from #181's branch; merge #181 first).
+https://github.com/mariellen/pokevault/pull/184 (branched from #181's branch; merge #181 first).
 
 ## Deviations
 - Issue's "Dmax" qualifier: with Dmax/Gmax only, species-level rows are the unowned species (the
