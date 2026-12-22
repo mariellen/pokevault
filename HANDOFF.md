@@ -16,7 +16,7 @@ form filter now lists the forms of every species in the family, not only the pri
 Bulbasaur, Charmander and Squirtle families offer Clone and None when a final stage is present.
 Pikachu family unchanged. Full Jest suite green (1179 passed); e2e runs in CI.
 **Owner:** YOU
-**Next action:** Review and merge PR_URL_185 once CI is green. See `reviews/185-impl-summary.md`.
+**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/187 once CI is green. See `reviews/185-impl-summary.md`.
 _Updated: 22 Dec 2026_
 
 ### Dex Missing: forms rows respect filters + ✗ Evolvable on form lines (#181, v3.5.103)

@@ -19,7 +19,7 @@ Squirtle had no Clone or None option even with a tagged Clone final stage in the
 Full Jest suite: 62 suites, 1179 passed, 42 skipped, 1 todo. e2e runs in CI only.
 
 ## PR
-PR_URL_185 (branched from main; independent of PR #184).
+https://github.com/mariellen/pokevault/pull/187 (branched from main; independent of PR #184).
 
 ## Deviations
 - Option order for the starters is `Pikachu Visor`, `Clone`, `None`: the issue asks for the
