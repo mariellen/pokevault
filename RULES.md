@@ -690,7 +690,21 @@ and has a tracked form list, it also gets the `Missing forms: …` sub-line, wor
 predicate and the same ✗ Evolvable rule. An owned Deerling with no shiny lists all four seasons
 under Missing + Shiny. Wholly unowned species, species with no form list, and rows with no qualifier
 active get no sub-line. It's worked out after every filter, so a hidden row stays hidden. Forms that
-can't be obtained in GO (e.g. shiny Fancy / Poké Ball Vivillon) still show.
+can't be obtained in GO (e.g. shiny Fancy / Poké Ball Vivillon) still show unless ✨ Available only
+is on (#186).
+
+**✨ Available only and forms (#186, v3.5.106):** the button now shows in every Missing view. Besides
+the existing species rule (Shiny on: hide "No shiny in GO ✨" species), it drops forms that can't be
+obtained from every `Missing forms: …` list (forms rows and #182 species-level sub-lines). The data
+is `UNAVAILABLE_FORMS` in `data.js`, keyed by species and form, with a kind:
+- `'form'`: the form can't be obtained at all, hidden in any Missing view. Seeded with Vivillon and
+  Scatterbug `Fancy` and `Poké Ball`.
+- `'shiny'`: the form exists but has no shiny, hidden only when Shiny is on. None listed yet.
+A species whose only missing forms are unavailable is not listed. The narrowing runs in the same
+helper as ✗ Evolvable's form rule, so a dropped form can't come back through the forms block. It's a
+display filter only: Have counts and `COLLECTION_SETS` targets (Vivillon 20) are unchanged. URL param
+`shinyavail` is reused. Update the table when Niantic releases a form or its shiny; list only what's
+confirmed. Drift guard in `tests/dex_forms.test.js`.
 
 ---
 
