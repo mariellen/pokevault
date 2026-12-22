@@ -51,7 +51,7 @@ Defined in `config.js`.
 | `Ⓖ` | U+24C6 | Great League (≤1500 CP) |
 | `Ⓤ` | U+24CA | Ultra League (≤2500 CP) |
 | `Ⓜ` | U+24C2 | Master League (no cap) — **confirmed Master slot WINNER** (`wonMasterSlot`) OR the **best-overall Dynamax** per max-evo target (`wonDynamaxMaster`) |
-| `Ⓡ` | U+24C7 | Best overall, **no confirmed league slot** — used for Lucky (no league), best Gmax/Legendary with no league slot, slot-less Dynamax raid candidates, best Shadow with no slot, and Master *non-winners* / demoted Master keepers |
+| `Ⓡ` | U+24C7 | Best overall, **no confirmed league slot** — used for Lucky (no league), best Gmax/Legendary with no league slot, slot-less Dynamax raid candidates, best Shadow with no slot, and Master *non-winners* / demoted Master keepers. The `Ⓡ` holding nick (Lucky-no-league, best overall, best shadow, purified best-in-family) is named after the **evolution target** (#174): `TyruntⓇ98*` → `TyrantruⓇ98*` |
 
 > **`Ⓜ` vs `Ⓡ` is contextual, not a global rename.** The single non-shadow Master
 > *winner* per family gets `Ⓜ` (via `wonMasterSlot`); the best Dynamax per max-evo target
@@ -359,21 +359,28 @@ that league's `rankPct` is ignored and no slot is assigned for that league.
 ### Lucky
 - **Always keep**, regardless of rank. Pays half effective dust in all cost calculations.
 - With a qualifying league slot (≥90%): circled-letter nick for that league.
-- Without: `NameⓇ{IV%}` (Master/Raid candidate).
+- Without: `NameⓇ{IV%}` (Master/Raid candidate), `Name` = evolution target (#174, see below),
+  including the `terminalEvoFor` fallback when Pokégenie gives no target (Lucky Magmar →
+  `MagmortarⓇ89`; decided by Mariellen 22 Dec 2026: evolved name unless there's another reason to
+  keep its own, such as being best in a league — and a Lucky that is best in a league already gets
+  that league's nick on its own species, e.g. `MagmarⒼ95`).
+  analyse() builds it with the `lucky` nick slot (not `M`), so it matches the recompute paths.
 - Separate slot sub-group — won't displace a regular same-species/league winner.
 - In Master precedence, Lucky gets +5pp adjusted IV (see §3).
 
 ### Hundo (15/15/15)
 - **Always keep**, `suggestStar=true` always. `Ⓗ` appended to any nick.
 - Wins the Master precedence outright (highest tier). Nick `NameⓇ100Ⓗ` (no league) or
-  `NameⒼ100Ⓗ` etc. with a league slot. Dust dollar-suffixes suppressed for hundos.
+  `NameⒼ100Ⓗ` etc. with a league slot. A hundo kept with no league slot (best in family /
+  "Hundo — always keep") is `NameⒽ`, named after the evolution target (#174, decided by
+  Mariellen 22 Dec 2026): `DratiniⒽ` → `DragoniteⒽ`, `PiloswineⒽ` → `MamoswineⒽ`. Dust dollar-suffixes suppressed for hundos.
 
 ### Nundo (0/0/0)
 - **Always keep** — collector's item. Nick `Name⓪`, `nundo` slot, `decision='keep'`.
 
 ### Shadow (`Shadow/Purified = '1'`)
 - Best shadow per family → `shadow` slot → keep. No-league nick: `NameⓇ{IV%}` (via the
-  `lucky` slot handler).
+  `lucky` slot handler), `Name` = evolution target (#174): shadow Tyrunt → `TyrantrumⓇ84`.
 - Purify suffix `p` (or `p✪` if purified IVs would be 15/15/15) appended **only when the
   shadow holds no confirmed own-league slot** (purify slot excluded).
 - If Pokégenie recommends purifying (`Sha/Pur(lg)=2`) and the purified `Rank %(lg) ≥ 90`
@@ -494,6 +501,8 @@ keeper **without** a completeness set — Pikachu has 100+ costumes, so no "miss
   Pikachu costume keeper is `RaichuⓇ98` but a Clone Pikachu keeper is `PikachuⓇ98`. This is a no-op for
   single-/final-stage collection species (Squawkabilly/Furfrou/Florges). A form keeper that also
   wins a real league slot keeps the **league** nick (`RaichuⒼ99`) — that branch runs first.
+  The generic `Ⓡ` holding nick now names the evolution target too (#174), with Pokégenie's target
+  first — see "Holding nick names the evolution target" below.
 - **Lucky/shiny** of a form keep via their own always-keep rules (per form) — orthogonal to the
   collection keeper.
 - **Form strings** are canonical across `FORM_DROPDOWNS`/`COLLECTION_SETS`/`FORM_NICK_PREFIXES`
@@ -518,6 +527,29 @@ keeper **without** a completeness set — Pikachu has 100+ costumes, so no "miss
   that hold a real league slot, or are lucky/shiny/hundo, keep as before.
 - `!` and `?` are stored literally. They never go into a GO search string (`FORM_SEARCH` has no Unown
   entries — in GO search `!` means NOT), the nick, or inline JS; HTML attributes go through `esc()`.
+
+### Holding nick names the evolution target (#174, v3.5.102)
+- The shared `lucky` nick slot — Lucky with no league, `best_overall`, best `shadow`, purified
+  best-in-family — and the hundo-no-league `NameⒽ` nick name the Pokémon after **what it will
+  become**, not what it is now: purified Tyrunt `TyrantruⓇ98*`, shadow Tyrunt `TyrantrumⓇ84`,
+  Squirtle `BlastoiseⓇ98`, Dratini `DragoniteⒽ`.
+- Target = Pokégenie's `Name (U)`, else `Name (G)` (same as the Master slot), form qualifier
+  stripped (`Ninetales|Alola` → `Ninetales`). Only when both are empty: `terminalEvoFor(p)`.
+  Pokégenie comes first because `terminalEvo` returns the species itself for lines whose
+  `VALID_EVOLUTIONS` chain is incomplete (Cyndaquil, Larvitar, Piplup, Torchic…).
+- Unchanged: already-final species (`RaichuⓇ98`), branching families with no Pokégenie target
+  (Eevee — `terminalEvo` is ambiguous), #172 final-stage forms (Clone Pikachu stays `PikachuⓇ…`),
+  G/U/L/M/Dmax/Gmax nicks, per-form collection keepers, shiny nicks, `luckyNonWinner` /
+  `gmaxSuppressedHundo` (kept-in-place, own name), and user nick overrides (✏ — only the suggestion
+  changes). Nicks only: no decision, star, slot or reason changes.
+- The 12-character limit truncates long targets as before (`fitName`): `TyrantruⓇ98*`,
+  `TyphlosioⓇ93`, `ChesnaughⓇ98`. The limit is not changed.
+- Mid-stage/newer species with no `VALID_EVOLUTIONS` entry (Gabite, Pupitar, Quilava, …) lose
+  Pokégenie's target in `validateEvo`, so they keep their own name until the table is filled
+  (separate issue).
+- Rollout: the export has no record of the nick set in GO, so a changed suggestion on an
+  already-favourited (gold) Pokémon is not highlighted; old in-game nicks like `TyruntⓇ98*` stay
+  until renamed by hand.
 
 ### Clone forms + final-stage forms (#172, v3.5.100)
 - **Clone Pokémon** (Clone Raid Day, 19 Dec 2026: Clone Pikachu, Venusaur, Charizard, Blastoise) are
@@ -676,7 +708,7 @@ Built by `buildNickname(p, slot)` in `analyse.js`. Max length 12 (GO cap), enfor
 | `shiny` / `shiny_lower` | Best qualifying league symbol + rank%, else `Ⓡ` + IV% | suffix forced to end `…※[*]` |
 | `dynamax` | **`Ⓜ` + IV%** when `wonDynamaxMaster` (best Dmax → Master power-up); otherwise best qualifying league symbol + rank%, else `Ⓡ` + IV% | `Ⓓ` in suffix |
 | `gigantamax` | Best qualifying league symbol + rank%, else `Ⓡ` + IV% | `Ⓧ` in suffix |
-| `lucky` | `Ⓡ` + Master/IV% | also used for `best_overall`, shadow no-slot, and pure-hundo no-slot |
+| `lucky` | `Ⓡ` + Master/IV% | also used for Lucky no-league, `best_overall`, shadow no-slot, and pure-hundo no-slot (`NameⒽ`); `base` = Pokégenie evo target (U, then G), else `terminalEvoFor(p)` (#174) |
 | `trade` | IV% + `t` | e.g. `Glaceon56t` |
 | `review` | Holding name: qualifying leagues as lowercase letters + rank%, e.g. `95g93u` | Shadow-purify uses purify league symbol + purifyRankPct; excludes dust >300k leagues for non-final non-legendary; falls back to best+master, never bare IV% |
 
