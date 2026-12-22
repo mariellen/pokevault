@@ -10,6 +10,18 @@ _Last updated: 22 Dec 2026_
 
 ## 🔴 NEEDS YOU NOW
 
+### Dex Missing: per-form breakdown on species with no shiny (#182, v3.5.104)
+**Status:** PR open from `feature/182-dex-species-row-forms`, branched from #181's branch (merge
+#181 first). Under any qualifier, an owned species-level missing row now gets the `Missing forms: …`
+sub-line too, so Missing + Shiny shows which Deerling seasons, Vivillon patterns or Flabébé colours
+have no shiny yet. ✗ Evolvable and the other filters behave as in #181. Full Jest suite green
+(1159 passed); e2e runs in CI.
+**Owner:** YOU
+**Next action:** Merge #181 first, then review and merge PR_URL_182 once CI is green. Open question:
+do you want a way to hide forms that can't be obtained (e.g. shiny Fancy / Poké Ball Vivillon)?
+See `reviews/182-impl-summary.md`.
+_Updated: 22 Dec 2026_
+
 ### Dex Missing: forms rows respect filters + ✗ Evolvable on form lines (#181, v3.5.103)
 **Status:** PR open from `feature/181-dex-forms-respect-filters`. The Missing view's forms rows are
 now worked out before ✗ Evolvable / Excl. Family / Dmax / Gmax / ✨ Available only, and those filters
