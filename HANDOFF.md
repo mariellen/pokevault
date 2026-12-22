@@ -18,7 +18,7 @@ Missing forms lists; a species left with only those is not listed. Full Jest sui
 (1189 passed); e2e runs in CI.
 **Owner:** YOU
 **Next action:** Confirm the Fancy / Poké Ball entries and showing the button in all Missing views,
-then review and merge PR_URL_186 after #184. See `reviews/186-impl-summary.md`.
+then review and merge https://github.com/mariellen/pokevault/pull/188 after #184. See `reviews/186-impl-summary.md`.
 _Updated: 22 Dec 2026_
 
 ### Dex Missing: per-form breakdown on species with no shiny (#182, v3.5.104)

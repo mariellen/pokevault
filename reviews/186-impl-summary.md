@@ -23,7 +23,7 @@ Full Jest suite: 61 suites, 1189 passed, 42 skipped, 1 todo (this branch doesn't
 test file). e2e runs in CI only.
 
 ## PR
-PR_URL_186 (branched from PR #184's branch; merge #184 first).
+https://github.com/mariellen/pokevault/pull/188 (branched from PR #184's branch; merge #184 first).
 
 ## Deviations
 - Spewpa isn't in the table: it has no tracked form list (not in `COLLECTION_SETS`), so the drift
