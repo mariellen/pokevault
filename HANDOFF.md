@@ -10,7 +10,18 @@ _Last updated: 22 Dec 2026_
 
 ## 🔴 NEEDS YOU NOW
 
-### Ⓡ holding nick names the evolution target (#174, v3.5.102)
+### Dex Missing: forms rows respect filters + ✗ Evolvable on form lines (#181, v3.5.103)
+**Status:** PR open from `feature/181-dex-forms-respect-filters`. The Missing view's forms rows are
+now worked out before ✗ Evolvable / Excl. Family / Dmax / Gmax / ✨ Available only, and those filters
+run on the combined list, so owned Squawkabilly and Enamorus no longer come back under Shiny +
+Available only. With ✗ Evolvable on, a missing form is hidden when an earlier stage is owned in that
+form (Red Flabébé hides Red on Floette/Florges; Scatterbug → Vivillon; Deerling → Sawsbuck).
+Full Jest suite green (1150 passed); e2e runs in CI.
+**Owner:** YOU
+**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/183 once CI is green. See `reviews/181-impl-summary.md`.
+_Updated: 22 Dec 2026_
+
+### Ⓡ holding nick names the evolution target (#174, v3.5.102) — ✅ MERGED (PR #178)
 **Status:** PR open from `feature/174-holding-nick-evo-target`. The Ⓡ holding nick (best in family,
 best shadow, purified best-in-family, Lucky with no league) and the hundo-no-league Ⓗ nick now use
 what the Pokémon will become: `TyruntⓇ98*` → `TyrantruⓇ98*`, `TyruntⓇ84` → `TyrantrumⓇ84`,

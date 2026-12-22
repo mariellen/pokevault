@@ -1929,6 +1929,39 @@ function findOwnedAncestor(s, speciesById, ownedNums) {
   return null;
 }
 
+// #181: ✗ Evolvable on form lines. True when any earlier stage of `s` (whole evolves_from chain,
+// like findOwnedAncestor) has an owned member in form `form`. Qualifiers (shiny/lucky/hundo…) are
+// ignored on purpose, matching species-level ✗ Evolvable, which only asks "do I own the ancestor".
+// ownedFormsByNum: Map<pokedex_number, Set<formKey>> built with getFormKey (see buildOwnedFormsByNum).
+// Species whose form changes on evolution (or with no ancestor) never match, so they're unaffected.
+function ancestorOwnsForm(s, form, speciesById, ownedFormsByNum) {
+  let cur = s;
+  for (let i = 0; i < 4; i++) {
+    if (!cur.evolves_from) return false;
+    const parent = speciesById.get(cur.evolves_from);
+    if (!parent) return false;
+    const forms = ownedFormsByNum.get(parent.pokedex_number);
+    if (forms && forms.has(form)) return true;
+    cur = parent;
+  }
+  return false;
+}
+
+// #181: Map<pokedex_number, Set<formKey>> of every form owned (no qualifier) — one getFormKey
+// answer per member, 'Unknown'/'None'/blank never counted.
+function buildOwnedFormsByNum(pokemon, speciesById) {
+  const out = new Map();
+  pokemon.forEach(p => {
+    const num = Number(p.pokeNum);
+    const sp = speciesById.get(num);
+    const key = getFormKey(p, sp ? sp.name : (p.name || ''));
+    if (!key || key === 'Unknown' || key === 'None') return;
+    if (!out.has(num)) out.set(num, new Set());
+    out.get(num).add(key);
+  });
+  return out;
+}
+
 // Walk evolves_from chain; return true if any ancestor (or self) has is_shiny_available.
 // Bulbapedia only lists base evolutions — evolved forms inherit shiny availability.
 function isShinyAvailableInChain(s, speciesById) {
@@ -2023,10 +2056,50 @@ function renderDexMissingView(body, filteredSpecies) {
     missing = missing.filter(s => !haveRank100Nums.has(s.pokedex_number));
   }
 
-  // Apply exclude-evolvable filter — walk full chain, not just immediate pre-evo
+  // #155/#181: species that are NOT species-level missing (Mariellen owns one that meets the
+  // qualifiers) but are still missing a tracked FORM (SPECIES_FORMS ∪ COLLECTION_SETS) under the
+  // same active qualifiers — e.g. she owns shiny Giratina Altered but not shiny Origin. One
+  // predicate built from the active qualifiers, one shared helper (getMissingForms).
+  // #181: this block now runs BEFORE the Excl. Family / Dmax / Gmax / Available only filters,
+  // which run once on the combined list below, so a species those filters remove can never be
+  // put back here. speciesLevelMissingNums is taken from the qualifier test only (before any
+  // filter): a species that's species-level missing but filtered out (e.g. owned Squawkabilly
+  // with no shiny under Available only) must not come back as a "forms" row.
+  const dexFormPredicate = p => {
+    if (dexQualShiny && !p.isShiny) return false;
+    if (dexQualLucky && !p.isLucky) return false;
+    if (dexQualDmax  && !p.isDynamax) return false;
+    if (dexQualGmax  && !p.isGigantamax) return false;
+    if (dexQualHundo && !p.isHundo) return false;
+    if (dexLeagueRank100.size && ![...dexLeagueRank100].some(lg => Math.round(p['rankPct'+lg]||0) === 100)) return false;
+    return true;
+  };
+  // #181 rule B: with ✗ Evolvable on, drop a missing form F of S when an earlier stage of S is
+  // owned in form F (qualifiers ignored) — she can evolve it (Red Flabébé -> Red Floette/Florges).
+  const ownedFormsByNum = dexExcludeEvolvable ? buildOwnedFormsByNum(allPokemon, speciesById) : null;
+  const dropEvolvableForms = (s, forms) => dexExcludeEvolvable
+    ? forms.filter(f => !ancestorOwnsForm(s, f, speciesById, ownedFormsByNum))
+    : forms;
+  const missingFormsByNum = new Map();
+  const speciesLevelMissingNums = new Set(missing.map(s => s.pokedex_number));
+  const formRows = [];
+  filteredSpecies.forEach(s => {
+    if (speciesLevelMissingNums.has(s.pokedex_number)) return; // species-level row (or filtered out below)
+    const members = allPokemon.filter(p => Number(p.pokeNum) === s.pokedex_number);
+    if (!members.length) return; // wholly unowned — covered by the species-level test above
+    const formsMissing = dropEvolvableForms(s, getMissingForms(s.name, members, dexFormPredicate));
+    if (formsMissing.length) { // none left (e.g. all evolvable) -> species not listed at all
+      missingFormsByNum.set(s.pokedex_number, formsMissing);
+      formRows.push(s);
+    }
+  });
+
+  // Apply exclude-evolvable filter — walk full chain, not just immediate pre-evo.
+  // Species-level rows only: forms rows were already narrowed per form by rule B above.
   if (dexExcludeEvolvable) {
     missing = missing.filter(s => !findOwnedAncestor(s, speciesById, ownedNums));
   }
+  missing = missing.concat(formRows);
 
   // Excl. Family: hide missing species where any family member is lucky or shiny
   if (dexQualLucky && dexExcludeFamily) {
@@ -2039,6 +2112,8 @@ function renderDexMissingView(body, filteredSpecies) {
   // Dmax/Gmax qualifiers in missing view — only show species where Dynamax/Gigantamax is released in GO.
   // Dynamax: available for all regular (non-Legendary/Mythical/UB) in-GO species.
   // Gigantamax: only species in GIGANTAMAX_SPECIES (static list in data.js).
+  // #181: the "already have one" part only applies to species-level rows; a forms row by
+  // definition owns a Dmax/Gmax member and is only missing a form, so it keeps the release gate.
   if (dexQualDmax) {
     const haveDmaxNums = new Set(allPokemon.filter(p => p.isDynamax).map(p => Number(p.pokeNum)));
     missing = missing.filter(s =>
@@ -2046,14 +2121,14 @@ function renderDexMissingView(body, filteredSpecies) {
       s.category !== 'Legendary' &&
       s.category !== 'Mythical' &&
       s.category !== 'Ultra Beast' &&
-      !haveDmaxNums.has(s.pokedex_number)
+      (missingFormsByNum.has(s.pokedex_number) || !haveDmaxNums.has(s.pokedex_number))
     );
   }
   if (dexQualGmax) {
     const haveGmaxNums = new Set(allPokemon.filter(p => p.isGigantamax).map(p => Number(p.pokeNum)));
     missing = missing.filter(s =>
       (typeof GIGANTAMAX_SPECIES !== 'undefined' ? GIGANTAMAX_SPECIES.has(s.name) : true) &&
-      !haveGmaxNums.has(s.pokedex_number)
+      (missingFormsByNum.has(s.pokedex_number) || !haveGmaxNums.has(s.pokedex_number))
     );
   }
 
@@ -2061,34 +2136,6 @@ function renderDexMissingView(body, filteredSpecies) {
   if (dexQualShiny && dexShinyAvailOnly) {
     missing = missing.filter(s => isShinyAvailableInChain(s, speciesById));
   }
-
-  // #155: everything above is the existing species-level "missing" test, left untouched. This
-  // adds species that are NOT species-level missing (Mariellen owns one) but are still missing a
-  // tracked FORM (SPECIES_FORMS ∪ COLLECTION_SETS) under the same active qualifiers — e.g. she
-  // owns shiny Giratina Altered but not shiny Origin. One predicate built from the active
-  // qualifiers, one shared helper (getMissingForms) — not a third hand-copy of the qualifier
-  // chain alongside this view's and the Have view's own.
-  const dexFormPredicate = p => {
-    if (dexQualShiny && !p.isShiny) return false;
-    if (dexQualLucky && !p.isLucky) return false;
-    if (dexQualDmax  && !p.isDynamax) return false;
-    if (dexQualGmax  && !p.isGigantamax) return false;
-    if (dexQualHundo && !p.isHundo) return false;
-    if (dexLeagueRank100.size && ![...dexLeagueRank100].some(lg => Math.round(p['rankPct'+lg]||0) === 100)) return false;
-    return true;
-  };
-  const missingFormsByNum = new Map();
-  const speciesLevelMissingNums = new Set(missing.map(s => s.pokedex_number));
-  filteredSpecies.forEach(s => {
-    if (speciesLevelMissingNums.has(s.pokedex_number)) return; // already shown, no sub-line (as today)
-    const members = allPokemon.filter(p => Number(p.pokeNum) === s.pokedex_number);
-    if (!members.length) return; // wholly unowned — already covered by the species-level test above
-    const formsMissing = getMissingForms(s.name, members, dexFormPredicate);
-    if (formsMissing.length) {
-      missingFormsByNum.set(s.pokedex_number, formsMissing);
-      missing.push(s);
-    }
-  });
 
   // Sort: in-GO first alphabetical, then not-in-GO
   missing.sort((a, b) => {

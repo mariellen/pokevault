@@ -71,6 +71,11 @@ function load() {
       setDexQualHundo: v => { dexQualHundo = v; },
       setDexLeagueRank100: v => { dexLeagueRank100 = v; },
       setDexCat: v => { dexCat = v; },
+      // #181
+      setDexExcludeEvolvable: v => { dexExcludeEvolvable = v; },
+      setDexExcludeFamily: v => { dexExcludeFamily = v; },
+      setDexShinyAvailOnly: v => { dexShinyAvailOnly = v; },
+      ancestorOwnsForm, buildOwnedFormsByNum,
       window: window,
     };`
   );
