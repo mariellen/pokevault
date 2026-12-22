@@ -1,5 +1,5 @@
 # PokéVault Handoff
-_Last updated: 21 Dec 2026_
+_Last updated: 22 Dec 2026_
 
 > **How to use this file**
 > Open this whenever you come back to PokéVault.
@@ -9,6 +9,17 @@ _Last updated: 21 Dec 2026_
 ---
 
 ## 🔴 NEEDS YOU NOW
+
+### Dex Missing: forms rows respect filters + ✗ Evolvable on form lines (#181, v3.5.103)
+**Status:** PR open from `feature/181-dex-forms-respect-filters`. The Missing view's forms rows are
+now worked out before ✗ Evolvable / Excl. Family / Dmax / Gmax / ✨ Available only, and those filters
+run on the combined list, so owned Squawkabilly and Enamorus no longer come back under Shiny +
+Available only. With ✗ Evolvable on, a missing form is hidden when an earlier stage is owned in that
+form (Red Flabébé hides Red on Floette/Florges; Scatterbug → Vivillon; Deerling → Sawsbuck).
+Full Jest suite green (1150 passed); e2e runs in CI.
+**Owner:** YOU
+**Next action:** Review and merge PR_URL_181 once CI is green. See `reviews/181-impl-summary.md`.
+_Updated: 22 Dec 2026_
 
 ### Farfetch'd apostrophes + GO search tokens (#175, v3.5.101)
 **Status:** PR open from `feature/175-apostrophes-go-search`. `normSpeciesName()` (data.js) turns

@@ -215,3 +215,181 @@ describe('#155 Dex Missing view — form sub-line', () => {
     expect(true).toBe(true);
   });
 });
+
+// ─── #181: forms rows respect the species-level filters; ✗ Evolvable on form lines ───
+
+const SPECIES_181 = [
+  { pokedex_number: 487, name: 'Giratina', category: 'Legendary', type1: 'Ghost', type2: 'Dragon', evolves_from: null, is_in_go: true, is_shiny_available: true },
+  { pokedex_number: 931, name: 'Squawkabilly', category: 'Regular', type1: 'Normal', type2: 'Flying', evolves_from: null, is_in_go: true, is_shiny_available: false },
+  { pokedex_number: 905, name: 'Enamorus', category: 'Legendary', type1: 'Fairy', type2: 'Flying', evolves_from: null, is_in_go: true, is_shiny_available: false },
+  { pokedex_number: 448, name: 'Lucario', category: 'Regular', type1: 'Fighting', type2: 'Steel', evolves_from: null, is_in_go: true, is_shiny_available: true },
+  { pokedex_number: 669, name: 'Flabébé', category: 'Regular', type1: 'Fairy', evolves_from: null, is_in_go: true, is_shiny_available: true },
+  { pokedex_number: 670, name: 'Floette', category: 'Regular', type1: 'Fairy', evolves_from: 669, is_in_go: true, is_shiny_available: false },
+  { pokedex_number: 671, name: 'Florges', category: 'Regular', type1: 'Fairy', evolves_from: 670, is_in_go: true, is_shiny_available: false },
+  { pokedex_number: 664, name: 'Scatterbug', category: 'Regular', type1: 'Bug', evolves_from: null, is_in_go: true, is_shiny_available: true },
+  { pokedex_number: 665, name: 'Spewpa', category: 'Regular', type1: 'Bug', evolves_from: 664, is_in_go: true, is_shiny_available: false },
+  { pokedex_number: 666, name: 'Vivillon', category: 'Regular', type1: 'Bug', type2: 'Flying', evolves_from: 665, is_in_go: true, is_shiny_available: false },
+  { pokedex_number: 585, name: 'Deerling', category: 'Regular', type1: 'Normal', type2: 'Grass', evolves_from: null, is_in_go: true, is_shiny_available: true },
+  { pokedex_number: 586, name: 'Sawsbuck', category: 'Regular', type1: 'Normal', type2: 'Grass', evolves_from: 585, is_in_go: true, is_shiny_available: false },
+];
+
+function setup181(pokemon) {
+  const m = loadDex();
+  m.setAllSpecies(SPECIES_181);
+  m.setAllPokemon(pokemon);
+  return m;
+}
+function render181(m) {
+  const body = { innerHTML: '' };
+  m.renderDexMissingView(body, m.applyDexFilters(SPECIES_181));
+  return body.innerHTML;
+}
+// The HTML of one species' row (main line + its sub-line), or null when it isn't listed.
+function rowFor(html, name) {
+  return html.split('<div class="dex-row dex-row-missing').find(r => r.includes(`>${name}</button>`)) || null;
+}
+function formsOf(html, name) {
+  const row = rowFor(html, name);
+  if (!row) return null;
+  const m = row.match(/Missing forms: ([^<]*)</);
+  return m ? m[1].split(', ') : [];
+}
+const tag = (pokeNum, specialForm, extra) => mon(Object.assign({ pokeNum, specialForm }, extra || {}));
+
+describe('#181 A. forms block respects species-level filters', () => {
+  it('1. Missing + Shiny + Available only: owned Squawkabilly / Enamorus with no shiny are not re-added; Giratina still listed', () => {
+    const m = setup181([
+      tag(931, 'Green Plumage'),
+      mon({ pokeNum: 905, form: 'Incarnate' }),
+      mon({ pokeNum: 487, form: 'Altered', isShiny: true }),
+    ]);
+    m.setDexQualShiny(true);
+    m.setDexShinyAvailOnly(true);
+    const html = render181(m);
+    expect(html).not.toContain('Squawkabilly');
+    expect(html).not.toContain('Enamorus');
+    expect(html).not.toContain('No shiny in GO');
+    expect(formsOf(html, 'Giratina')).toEqual(['Origin']);
+  });
+
+  it('1b. Available only off: Squawkabilly is listed (species-level row, notice shown) as before', () => {
+    const m = setup181([tag(931, 'Green Plumage')]);
+    m.setDexQualShiny(true);
+    const html = render181(m);
+    expect(rowFor(html, 'Squawkabilly')).toContain('No shiny in GO');
+  });
+
+  it('2. Dmax: owned non-Dmax Giratina (Legendary, no Dynamax release) is not re-added by the forms block', () => {
+    const m = setup181([mon({ pokeNum: 487, form: 'Altered' }), tag(585, 'Spring')]);
+    m.setDexQualDmax(true);
+    const html = render181(m);
+    expect(html).not.toContain('Giratina');
+    // a regular species owned without Dynamax is still a forms row (release gate passes)
+    expect(formsOf(html, 'Deerling')).toEqual(['Spring', 'Summer', 'Autumn', 'Winter']);
+  });
+
+  it('2b. Dmax: a forms row that owns a Dynamax member still lists the forms it lacks', () => {
+    const m = setup181([tag(585, 'Spring', { isDynamax: true })]);
+    m.setDexQualDmax(true);
+    const html = render181(m);
+    expect(formsOf(html, 'Deerling')).toEqual(['Summer', 'Autumn', 'Winter']);
+  });
+
+  it('3. Gmax: owned Deerling (no Gigantamax) is not re-added by the forms block', () => {
+    const m = setup181([tag(585, 'Spring')]);
+    m.setDexQualGmax(true);
+    const html = render181(m);
+    expect(html).not.toContain('Deerling');
+  });
+
+  it('4. Shiny + Excl. Family: owned non-shiny Floette (family has a shiny) is not re-added', () => {
+    const m = setup181([tag(669, 'Red', { isShiny: true }), tag(670, 'Blue')]);
+    m.setDexQualShiny(true);
+    m.setDexExcludeFamily(true);
+    const html = render181(m);
+    expect(html).not.toContain('Floette');
+    expect(html).not.toContain('Flabébé');
+    expect(html).toContain('Lucario'); // unowned, no family shiny -> still listed
+  });
+});
+
+describe('#181 B. ✗ Evolvable on form lines', () => {
+  const flowers = () => [tag(669, 'Red'), tag(670, 'Blue'), tag(671, 'Yellow')];
+
+  it('5. ON, Red Flabébé owned: Floette and Florges do not list Red, still list their other colours (whole chain walked)', () => {
+    const m = setup181(flowers());
+    m.setDexExcludeEvolvable(true);
+    const html = render181(m);
+    expect(formsOf(html, 'Floette')).toEqual(['Yellow', 'Orange', 'White']);
+    // Florges: Red (Flabébé) and Blue (Floette) are both evolvable
+    expect(formsOf(html, 'Florges')).toEqual(['Orange', 'White']);
+    expect(formsOf(html, 'Flabébé')).toEqual(['Yellow', 'Orange', 'Blue', 'White']);
+  });
+
+  it('6. OFF: Floette / Florges list Red (today\'s behaviour, locked)', () => {
+    const m = setup181(flowers());
+    const html = render181(m);
+    expect(formsOf(html, 'Floette')).toEqual(['Red', 'Yellow', 'Orange', 'White']);
+    expect(formsOf(html, 'Florges')).toEqual(['Red', 'Orange', 'Blue', 'White']);
+  });
+
+  it('7. ON, Ocean Scatterbug owned: Vivillon does not list Ocean (through Spewpa), still lists other patterns', () => {
+    const m = setup181([tag(664, 'Ocean'), tag(666, 'Meadow')]);
+    m.setDexExcludeEvolvable(true);
+    const html = render181(m);
+    const viv = formsOf(html, 'Vivillon');
+    expect(viv).not.toContain('Ocean');
+    expect(viv).not.toContain('Meadow');
+    expect(viv).toContain('Polar');
+    expect(viv).toHaveLength(18);
+  });
+
+  it('8. ON with Lucky qualifier: non-lucky Red Flabébé still hides Red on Florges (qualifier ignored on the ancestor)', () => {
+    const m = setup181([tag(669, 'Red'), tag(671, 'Yellow', { isLucky: true })]);
+    m.setDexQualLucky(true);
+    m.setDexExcludeEvolvable(true);
+    const html = render181(m);
+    expect(formsOf(html, 'Florges')).toEqual(['Orange', 'Blue', 'White']);
+
+    const m2 = setup181([tag(669, 'Red'), tag(671, 'Yellow', { isLucky: true })]);
+    m2.setDexQualLucky(true);
+    expect(formsOf(render181(m2), 'Florges')).toEqual(['Red', 'Orange', 'Blue', 'White']);
+  });
+
+  it('9. Deerling -> Sawsbuck seasons', () => {
+    const m = setup181([tag(585, 'Summer'), tag(586, 'Spring')]);
+    m.setDexExcludeEvolvable(true);
+    const html = render181(m);
+    expect(formsOf(html, 'Sawsbuck')).toEqual(['Autumn', 'Winter']);
+  });
+
+  it('10. A species left with no missing forms is not listed', () => {
+    const m = setup181([
+      tag(669, 'Orange'), tag(669, 'Blue'), tag(669, 'White'),
+      tag(670, 'Red'), tag(670, 'Yellow'),
+      tag(669, 'Red', { cp: 600 }), tag(669, 'Yellow', { cp: 601 }),
+    ]);
+    m.setDexExcludeEvolvable(true);
+    const html = render181(m);
+    expect(rowFor(html, 'Floette')).toBeNull();
+    expect(rowFor(html, 'Flabébé')).toBeNull();
+  });
+
+  it('11. Species with no form-owning ancestor (Squawkabilly, Giratina) are unaffected', () => {
+    const m = setup181([tag(931, 'Green Plumage'), mon({ pokeNum: 487, form: 'Altered' })]);
+    m.setDexExcludeEvolvable(true);
+    const html = render181(m);
+    expect(formsOf(html, 'Squawkabilly')).toEqual(['Blue Plumage', 'Yellow Plumage', 'White Plumage']);
+    expect(formsOf(html, 'Giratina')).toEqual(['Origin']);
+  });
+
+  it('12. ancestorOwnsForm helper: walks the chain, ignores Unknown tags', () => {
+    const m = loadDex();
+    const byId = new Map(SPECIES_181.map(s => [s.pokedex_number, s]));
+    const owned = m.buildOwnedFormsByNum([tag(664, 'Ocean'), tag(669, 'Unknown')], byId);
+    expect(m.ancestorOwnsForm(byId.get(666), 'Ocean', byId, owned)).toBe(true);
+    expect(m.ancestorOwnsForm(byId.get(666), 'Polar', byId, owned)).toBe(false);
+    expect(m.ancestorOwnsForm(byId.get(664), 'Ocean', byId, owned)).toBe(false); // self is not an ancestor
+    expect(owned.has(669)).toBe(false);
+  });
+});

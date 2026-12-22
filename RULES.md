@@ -630,6 +630,28 @@ lucky/Dmax/Gmax/hundo/league-rank-100) — e.g. owning shiny Giratina Altered bu
 Only the latter case gets a `Missing forms: …` sub-line; a wholly-missing species renders exactly
 as before.
 
+**Filter order (#181, v3.5.103):** the forms rows are worked out first, then the species-level
+filters run once on the combined list, so a species they remove can't come back as a forms row:
+1. Species-level "missing" test (qualifiers, hundo, league-rank-100).
+2. Forms rows: species NOT in step 1's list (taken before any filter), owned, and still missing a
+   tracked form under the qualifiers. A species that step 1 found missing but a later filter
+   removes (e.g. owned Squawkabilly with no shiny, under ✨ Available only) is never re-added.
+3. ✗ Evolvable: species-level rows are dropped when any earlier stage is owned (as before). Forms
+   rows are narrowed per form instead (rule below).
+4. Excl. Family, Dmax, Gmax and ✨ Available only run on the combined list. Dmax/Gmax keep their
+   release gate (in GO and not Legendary/Mythical/UB; `GIGANTAMAX_SPECIES`) for forms rows too; the
+   "already own one" part only applies to species-level rows, because a forms row owns one by
+   definition. Under Excl. Family a forms row is always hidden, since the species itself holds the
+   family's shiny/lucky.
+
+**✗ Evolvable on form lines (#181):** a missing form `F` of species `S` is dropped when any earlier
+stage of `S` (whole `evolves_from` chain, like `findOwnedAncestor`) is owned in form `F`. Ownership
+ignores the qualifiers (shiny/lucky/hundo…), matching species-level ✗ Evolvable. Example: owning a
+Red Flabébé hides Red on Floette and Florges; a Blue Floette also hides Blue on Florges. Applies to
+Flabébé → Floette → Florges, Deerling → Sawsbuck and Scatterbug → (Spewpa) → Vivillon. Species with
+no ancestor or whose form changes on evolution are unaffected. A species with no forms left is not
+listed. Helpers: `ancestorOwnsForm()` / `buildOwnedFormsByNum()` in `app.js`.
+
 ---
 
 ## 5. Nickname Generation System
