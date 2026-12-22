@@ -28,7 +28,7 @@ first, `terminalEvoFor` only as fallback (so incomplete chains like Cyndaquil st
 Hundos use the evolved name too (decided by Mariellen, 22 Dec 2026).
 
 ## Test results
-- `npx jest` (after merging main with #177): 61 suites, 1154 passed, 42 skipped, 1 todo.
+- `npx jest` (after merging main with #177): 61 suites, 1156 passed, 42 skipped, 1 todo.
 - New file covers every case in the issue's "Tests to add": purified Tyrunt `TyrantruⓇ98*`,
   shadow Tyrunt `TyrantrumⓇ84`, best_overall and Lucky-no-league Squirtle `BlastoiseⓇ98`,
   Cyndaquil `TyphlosioⓇ93` (Pokégenie beats terminalEvo), Alolan Vulpix / Galarian Darumaka,
@@ -51,6 +51,13 @@ Hundos use the evolved name too (decided by Mariellen, 22 Dec 2026).
 https://github.com/mariellen/pokevault/pull/178
 
 ## Deviations
+- **Decided (Mariellen, 22 Dec 2026):** the 4 Lucky rows keep the evolved name, unless there is
+  another reason to keep their own, such as being best in a league. Checked on export 402: none of
+  the 4 is. Lucky Magmar CP 1341 holds only a tentative Great slot at 54% (Ultra 88%) inside the
+  Lucky sub-group, below the 90% threshold; Magmar CP 232 holds the real Great slot (~100%).
+  Magmar CP 674 / 1685 and Porygon2 CP 2494 hold no league slot. A Lucky that *is* best in a league
+  gets that league's nick on its own species (`MagmarⒼ95`) and never reaches the Ⓡ holding nick;
+  two tests lock both cases. No code change was needed.
 - The Lucky branch change in `applyFallbackSlotDecision` is not in the issue. Without it, a Lucky
   with no Pokégenie target would get `MagmarⓇ89` from `analyse()` but `MagmortarⓇ89` after any
   override recompute (shiny toggle, cloud load). With it, both paths agree and the 4 Lucky rows above

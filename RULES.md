@@ -359,7 +359,11 @@ that league's `rankPct` is ignored and no slot is assigned for that league.
 ### Lucky
 - **Always keep**, regardless of rank. Pays half effective dust in all cost calculations.
 - With a qualifying league slot (≥90%): circled-letter nick for that league.
-- Without: `NameⓇ{IV%}` (Master/Raid candidate), `Name` = evolution target (#174, see below).
+- Without: `NameⓇ{IV%}` (Master/Raid candidate), `Name` = evolution target (#174, see below),
+  including the `terminalEvoFor` fallback when Pokégenie gives no target (Lucky Magmar →
+  `MagmortarⓇ89`; decided by Mariellen 22 Dec 2026: evolved name unless there's another reason to
+  keep its own, such as being best in a league — and a Lucky that is best in a league already gets
+  that league's nick on its own species, e.g. `MagmarⒼ95`).
   analyse() builds it with the `lucky` nick slot (not `M`), so it matches the recompute paths.
 - Separate slot sub-group — won't displace a regular same-species/league winner.
 - In Master precedence, Lucky gets +5pp adjusted IV (see §3).

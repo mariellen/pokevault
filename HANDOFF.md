@@ -15,8 +15,8 @@ _Last updated: 22 Dec 2026_
 best shadow, purified best-in-family, Lucky with no league) and the hundo-no-league Ⓗ nick now use
 what the Pokémon will become: `TyruntⓇ98*` → `TyrantruⓇ98*`, `TyruntⓇ84` → `TyrantrumⓇ84`,
 `DratiniⒽ` → `DragoniteⒽ`. Pokégenie's target first, `terminalEvoFor` only as fallback.
-Export 402: 80 nicknames change (76 from the issue + 4 Lucky-no-league via the fallback), nothing
-else changes. Full Jest suite green (1154 passed); e2e runs in CI.
+Export 402: 80 nicknames change (76 from the issue + 4 Lucky-no-league via the fallback, which you
+OK'd on 22 Dec: none of the 4 is best in a league), nothing else changes. Full Jest suite green (1156 passed); e2e runs in CI.
 **Owner:** YOU
 **Next action:** Review and merge https://github.com/mariellen/pokevault/pull/178 once CI is green. Main (with #177,
 v3.5.101) is merged in; version 3.5.102. Old in-game nicks stay until renamed by hand.

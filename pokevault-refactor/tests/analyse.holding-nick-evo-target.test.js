@@ -166,6 +166,34 @@ describe('#174 — Lucky with no league slot: analyse() and the recompute path a
     expect(buildNickname(p, resolveNickSlot(p))).toBe(p.nickname);
   });
 
+  // Mariellen (22 Dec 2026): a Lucky takes the evolved name unless it has another reason to keep
+  // its own, such as being best in a league. A Lucky that is best in a league never reaches the
+  // Ⓡ holding nick: it gets that league's nick on its own species.
+  const magmar = (o) => mon(Object.assign({ name: 'Magmar', num: 126 }, o));
+
+  it('a Lucky that is best in a league keeps its own name with the league nick (MagmarⒼ95)', () => {
+    const p = analyse(toCSV([magmar({ idx: 1, cp: 1341, a: 13, d: 13, s: 14, lucky: true,
+      extra: { 'Rank % (G)': '95.0', 'Rank # (G)': '50', 'Rank % (U)': '60.0' } })])).pokemon[0];
+    expect(p.slots).toContain('G');
+    expect(p.nickname).toBe('MagmarⒼ95');
+    expect(buildNickname(p, resolveNickSlot(p))).toBe(p.nickname);
+  });
+
+  it('a Lucky below 90% in every league (another Magmar is best Ultra) → MagmortarⓇ89', () => {
+    // Export 402 shape: Lucky Magmar CP 1341 (Great 54%, Ultra 88%) while Magmar CP 232 holds the
+    // real league slot at ~100%.
+    const res = analyse(toCSV([
+      magmar({ idx: 1, cp: 232, a: 9, d: 10, s: 9, extra: { 'Rank % (G)': '99.54', 'Rank # (G)': '5', 'Rank % (U)': '99.83' } }),
+      magmar({ idx: 2, cp: 1341, a: 13, d: 13, s: 14, lucky: true, extra: { 'Rank % (G)': '54.07', 'Rank % (U)': '88.03' } }),
+    ]));
+    const best = res.pokemon.find(x => x.cp === 232);
+    const lucky = res.pokemon.find(x => x.cp === 1341);
+    expect(best.nickname).toMatch(/^Magmar[ⒼⓊ]/);
+    expect(lucky.reason).toMatch(/Lucky/);
+    expect(lucky.nickname).toBe('MagmortarⓇ89');
+    expect(buildNickname(lucky, resolveNickSlot(lucky))).toBe(lucky.nickname);
+  });
+
   it('a user nick override on an affected Pokémon is kept; only the suggestion changes', () => {
     const key = keyFor(7, '', 15, 14, 15, 2);
     const p = loader.createWithOverrides({ [key]: { nick: 'MySquirtle' } })
