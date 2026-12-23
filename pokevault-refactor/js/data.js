@@ -451,6 +451,28 @@ const COSTUME_SPECIES = new Set([
 // 'None' members compete exactly as before; only a tagged member gets the per-form keeper.
 const COSTUME_KEEPER_SPECIES = new Set(['Pikachu', 'Pichu', 'Raichu', 'Venusaur', 'Charizard', 'Blastoise']);
 
+// #197: evolution lines whose cosmetic form carries through evolution (a Monsoon Scatterbug evolves
+// into a Monsoon Vivillon). Their form keepers are chosen PER FAMILY, not per species: the single
+// best Pokémon of each form across the whole line is kept, whichever stage it is (she evolves the
+// keeper herself when she wants the evolved form). Each list runs earliest stage → final stage; the
+// position is the "more evolved" tie-break. Spewpa has no COLLECTION_SETS entry (it's often never
+// scanned), but a tagged Spewpa still competes in its line's bucket. Costume lines
+// (COSTUME_KEEPER_SPECIES) stay per species and are NOT listed here.
+const FAMILY_FORM_KEEPER_LINES = [
+  ['Scatterbug', 'Spewpa', 'Vivillon'],
+  ['Flabébé', 'Floette', 'Florges'],
+  ['Deerling', 'Sawsbuck'],
+];
+
+// #197: { line, stage } for a species in FAMILY_FORM_KEEPER_LINES, else null. stage 0 = earliest.
+function familyFormKeeperLine(name) {
+  for (const line of FAMILY_FORM_KEEPER_LINES) {
+    const stage = line.indexOf(name);
+    if (stage >= 0) return { line, stage };
+  }
+  return null;
+}
+
 // #172: tagged forms that can NEVER evolve (no Evolve button in game), keyed by species. A member
 // tagged with one of these is a FINAL-stage Pokémon: no evolution target (so no 'G→Raichu' hint and
 // no RaichuⓇ nick), no league slot (G/U/L/M — Pokégenie's ranks for it describe the evolution it can

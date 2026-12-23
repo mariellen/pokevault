@@ -295,7 +295,7 @@ alternative — a plain green/gold win, no partner.
 | `dynamax` | Assigned to **every** Dynamax without a capped league slot, kept as a raid candidate (`NameⓇ{IV%}Ⓓ`, IV-based — **no star**). The best-IV Dynamax per max-evo target additionally gets `wonDynamaxMaster` → `NameⓂ{IV%}Ⓓ` (Master power-up candidate, starred), even if it also holds a capped slot. Dynamax **compete with normals in the same capped pool** (best rounded rank wins; type-priority breaks exact ties — see §3 tiebreak) and are excluded from the regular Master pass. |
 | `gigantamax` | Full parity with `dynamax` (v3.5.54). Assigned to **every** Gigantamax without a capped league slot (`NameⓇ{IV%}Ⓧ`, IV-based — **no star**). The best-IV Gigantamax per max-evo target gets `wonGigantamaxMaster` → `NameⓂ{IV%}Ⓧ` (Master power-up candidate, starred), even if it also holds a capped slot. Gmax compete with normals in the capped pool and are excluded from the regular Master pass. |
 | `best_overall` | Best-IV per species with no confirmed league slot — **all species** (legendary and non-legendary; non-legendaries must qualify ≥90% in some league and have no confirmed family keeper unless `masterDemoted`). Also suppressed for a genuine **pre-evolution of the family's confirmed Master keeper** (#46) — checked via `VALID_EVOLUTIONS` evolves-into, by ANY keeper mechanism (ordinary pool winner, Dmax, Gmax), not a flag whitelist; does NOT suppress a `masterDemoted` sibling final evolution (branching families, e.g. Glaceon losing Master to Vaporeon — neither is the other's ancestor, both still surface). **#122 (v3.5.109):** the Master keeper's role is its **Master evolution target**, not its current name — a hundo Treecko holding Best Master is a Sceptile keeper. So a member is also suppressed when it is a pre-evolution of the keeper's target, or the same species as the target (and not `masterDemoted`), **provided its IV is not above the keeper's** (a higher-IV non-Lucky that lost Master only to the Lucky margin keeps its `best_overall`). Fixes a caught Grovyle CP 886 (67% IV) being kept as "Best in family" `SceptileⓇ67`. Nick: `NameⓇ{IV%}` |
-| `collection` / `collection_keep` | Best IV per tagged form — `COLLECTION_SETS` species (#64) + `COSTUME_KEEPER_SPECIES` Pikachu family (#83) and Venusaur/Charizard/Blastoise (#172) |
+| `collection` / `collection_keep` | Best IV per tagged form — `COLLECTION_SETS` species (#64) + `COSTUME_KEEPER_SPECIES` Pikachu family (#83) and Venusaur/Charizard/Blastoise (#172). Per evolution family (any stage) for Scatterbug/Spewpa/Vivillon, Flabébé/Floette/Florges and Deerling/Sawsbuck (#197); per species for the rest |
 
 Shadow / purified / lucky are **separate slot groups** — a shadow Great winner and a regular
 Great winner coexist in the same family. **Gender-dimorphic** species get separate slot
@@ -496,8 +496,23 @@ Eligibility is `isCollectionKeeperSpecies(name)` = a tracked `COLLECTION_SETS` s
 `COSTUME_KEEPER_SPECIES` (Pikachu / Pichu / Raichu, #83; Venusaur / Charizard / Blastoise, #172). The latter get the same best-IV-per-form
 keeper **without** a completeness set — Pikachu has 100+ costumes, so no "missing" badge.
 - **Keep the BEST IV of EACH tagged form**, bucketed by `specialForm||vivillonPattern` (was
-  top-N by IV across the whole species, which left rare forms unrepresented). The
-  `m.name === p.name` guard stops Deerling and Sawsbuck (same family) from cross-contaminating.
+  top-N by IV across the whole species, which left rare forms unrepresented).
+- **#197 (v3.5.113) — per evolution FAMILY for lines whose form carries through evolution.**
+  `FAMILY_FORM_KEEPER_LINES` (data.js): Scatterbug / Spewpa / Vivillon (pattern), Flabébé /
+  Floette / Florges (colour), Deerling / Sawsbuck (season). For these the bucket is **family +
+  form**: one keeper per form across the whole line, whichever stage — she evolves the keeper
+  herself when she wants the evolved form, and the Dex ✗ Evolvable view already counts "I can
+  evolve it" as owning it. The family is the analysed family (the grouping the Cull modal shows),
+  limited to that line. Every other keeper species (Furfrou, Squawkabilly, Unown, Genesect, and the
+  `COSTUME_KEEPER_SPECIES` costumes) still buckets by **species + form**. A tagged Spewpa competes in
+  the Vivillon line (Spewpa has no `COLLECTION_SETS` entry, so an untagged one is ordinary); an
+  unscanned middle stage needs no handling.
+  - **Winner:** highest `ivAvg`, then favourite, then the **more evolved stage** (Pokégenie keeps
+    the old pre-evolution row after an evolve, same IVs — Flabébé Red 603, Floette Red 870 and
+    Florges Red 1840 at the same IVs are one Pokémon and collapse to Florges), then higher CP.
+  - **Non-winners** get no `collection` slot and go through the normal pipeline (trade, or review
+    if ≥90%), so they show in the Cull modal. E.g. a Scatterbug CP 210 Monsoon (98%) is the
+    Monsoon keeper `VivillonⓇ98`; a Vivillon Monsoon CP 768 (82%) trades.
 - **#83 — a tagged form means a real costume.** `'Unknown'` (not yet identified) and `'None'`
   (confirmed plain) are NOT costumes: those members get no keeper and compete normally. For
   `COSTUME_KEEPER_SPECIES` the Master-strip below applies **only to tagged** members, so an
@@ -510,14 +525,19 @@ keeper **without** a completeness set — Pikachu has 100+ costumes, so no "miss
   winner flags and is excluded from the ML grey-placeholder pass, so they render `NameⓇ{IV%}`
   collection keepers — never `Ⓜ`/cyan/blue. **Real Great/Ultra rank wins are untouched**
   (form-blind PvP — a Green Plumage that wins GL still gets its `Ⓖ` slot).
-- **Star:** favourited → gold; `ivAvg ≥ keepThreshold (90)` → green (power-up candidate);
-  else → grey (collection-only, not a power-up priority).
+- **Star (#197, v3.5.113):** every `COLLECTION_SETS` keeper (Genesect included) and a Spewpa keeper
+  is **green, gold if favourited, whatever its IV%** — it's the one of its form she keeps. The shiny
+  exclusion is unchanged (a shiny keeper with no real PvP slot shows the shiny star). **Costume
+  keepers** (`COSTUME_KEEPER_SPECIES`) keep the old rule: favourited → gold; `ivAvg ≥ keepThreshold
+  (90)` → green; else → grey. (Before #197 every collection keeper used that IV rule.)
 - No `specialForm`/`vivillonPattern` set → `review` to prompt the user ("set pattern").
 - Nick: `NameⓇ{IV%}` — no colour/form prefix (decorative forms, #55), so a Blue Florges at 84% is
-  `FlorgesⓇ84` (grey), not `BlueⓇ84`. **#83:** the name is the **final evolution** via
+  `FlorgesⓇ84` (green since #197), not `BlueⓇ84`. **#83:** the name is the **final evolution** via
   `terminalEvoFor(p)` (= `terminalEvo(name, form)` unless the form never evolves, #172), so a
   Pikachu costume keeper is `RaichuⓇ98` but a Clone Pikachu keeper is `PikachuⓇ98`. This is a no-op for
-  single-/final-stage collection species (Squawkabilly/Furfrou/Florges). A form keeper that also
+  single-/final-stage collection species (Squawkabilly/Furfrou/Florges). For the #197 family lines it
+  names the final stage whatever stage the keeper is: `VivillonⓇ98` (a Scatterbug or Spewpa),
+  `FlorgesⓇ96` (a Flabébé or Floette), `SawsbuckⓇ91` (a Deerling) — no code change was needed. A form keeper that also
   wins a real league slot keeps the **league** nick (`RaichuⒼ99`) — that branch runs first.
   The generic `Ⓡ` holding nick now names the evolution target too (#174), with Pokégenie's target
   first — see "Holding nick names the evolution target" below.
@@ -564,7 +584,7 @@ keeper **without** a completeness set — Pikachu has 100+ costumes, so no "miss
 - **Keepers:** the best IV% of each tagged drive is kept (the per-form collection keeper above).
   **`keepMaster`:** Genesect is a real Master League/raid Pokémon, so its IV-based Master slot is
   not stripped — the overall best keeps `GenesectⓂ{IV%}` (and also fills its drive slot); the best
-  of each other drive is `GenesectⓇ{IV%}` (grey star under 90%). Non-best duplicates of a drive
+  of each other drive is `GenesectⓇ{IV%}` (green star whatever its IV% since #197; was grey under 90%). Non-best duplicates of a drive
   trade. Untagged Genesect go to `review` ("set pattern") instead of trade, so the mythical is never
   culled before its drive is set.
 - **Shiny:** same as Furfrou/Vivillon — a shiny is in its drive's bucket. A shiny that is the best
@@ -885,9 +905,10 @@ Star type is set by `p.starType` in `analyse.js` and rendered by `render.js`.
 0c. FORMSET 📝 formUnset — Burmy→Wormadam cloak not recorded (v3.5.56, #39). Placed high so it
              overrides GOLD/RED for a favourited keep-worthy Burmy. See the carve-out above.
              → "Form not set — record the Wormadam cloak in the override panel before evolving"
-0d. GREY  ★  Sub-threshold per-form collection keeper (v3.5.64, #64) — holds `collection` but
-             none of `suggestStar`/`suggestStarCheaper`/`isShiny` fired. Kept for set
-             completeness, not a power-up priority.
+0d. GREY  ★  Sub-threshold per-form COSTUME keeper (v3.5.64, #64; narrowed #197, v3.5.113) —
+             holds `collection` but none of `suggestStar`/`suggestStarCheaper`/`isShiny` fired.
+             Since #197 only `COSTUME_KEEPER_SPECIES` keepers can land here: every
+             `COLLECTION_SETS` keeper sets `suggestStar` whatever its IV% (green/gold).
 0e. GREY  ★  Sub-threshold wonDynamaxMaster/wonGigantamaxMaster (v3.5.80, #108/#109) — the
              family's best (possibly only) Dmax/Gmax, but `ivAvg < keepThreshold` so it isn't
              worth powering up yet. The nick still shows `NameⓂ{IV%}Ⓓ`/`Ⓧ` (a useful raid-power

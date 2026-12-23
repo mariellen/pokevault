@@ -119,13 +119,13 @@ describe('#194 — best of each drive is kept, the rest trade', () => {
     expect(p.slots).toEqual(expect.arrayContaining(['M', 'collection']));
     expect(p.nickname).toBe('GenesectⓂ93');
   });
-  it('best Chill, Douse, Shock and None are kept as GenesectⓇ{IV%} collection keepers (grey star)', () => {
+  it('best Chill, Douse, Shock and None are kept as GenesectⓇ{IV%} collection keepers (green star since #197, was grey)', () => {
     [[1870, 'GenesectⓇ87'], [1850, 'GenesectⓇ82'], [1840, 'GenesectⓇ82'], [1830, 'GenesectⓇ76']].forEach(([cp, nick]) => {
       const p = byCp(mons, cp);
       expect(p.decision).toBe('keep');
       expect(p.slots).toContain('collection');
       expect(p.nickname).toBe(nick);
-      expect(p.starType).toBe('grey');
+      expect(p.starType).toBe('green');
     });
   });
   it('the second Burn and second Chill are trade candidates', () => {
