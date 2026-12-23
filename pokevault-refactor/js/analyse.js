@@ -447,6 +447,24 @@ function buildNickname(p, slot, convention) {
 
   if (isNundo) return fitName(base, NUNDO, '', 12);
 
+  // #191: a spare hundo — 15/15/15, not Lucky, holding no league slot (L/G/U/M) and no
+  // best_overall — is nicked after what it will become, like the #174 holding nick: Pokégenie's
+  // target first (Name (U) then Name (G)), terminalEvoFor() only as the fallback (it returns the
+  // species itself for branching or incomplete lines, and keeps #172 final-stage forms such as
+  // Clone Pikachu on their own name). Only the name changes: the rest of the review/holding format
+  // stays (Flittle100mⒽ → Espath100mⒽ), so it reads differently from the family's best-overall
+  // hundo (EspathraⒽ). Mariellen, 23 Dec 2026.
+  const isSpareHundo = isHundo && !p.isLucky
+    && !(p.slots || []).some(s => ['L','G','U','M','best_overall'].includes(s));
+  const spareHundoName = () => {
+    let evo = p.evolvedNameU || p.evolvedNameG || '';
+    let evoForm = p.evolvedNameU ? (p.evolvedFormU || '') : (p.evolvedFormG || '');
+    if (!evo && typeof terminalEvo === 'function') { evo = terminalEvoFor(p); evoForm = ''; }
+    const shown = evoDisplayName(evo || p.name, evoForm);
+    return shown || p.name;
+  };
+  const holdName = isSpareHundo ? spareHundoName() : p.name;
+
   // Change 6 (dmax-gmax-league-rules-refinement): suppressed-keeper short-circuits.
   // These render on the Pokémon's OWN name (not an evo target) — they are kept-in-place,
   // not power-up recommendations. Placed before all slot logic so they win unconditionally.
@@ -492,7 +510,7 @@ function buildNickname(p, slot, convention) {
       return fitName(p.name, LC.R + String(iv), specSuf, 12);
     }
     // Shiny with no slot: Ⓡ + iv + [Ⓗ] + ※
-    if (p.isShiny) return fitName(p.name, LC.R + String(iv), (isHundo ? HUNDO_SFX : '') + SHINY_SFX, 12);
+    if (p.isShiny) return fitName(holdName, LC.R + String(iv), (isHundo ? HUNDO_SFX : '') + SHINY_SFX, 12);
     // Dynamax/Gigantamax: redirect to slot handlers that pick best qualifying league
     if (p.isDynamax) slot = 'dynamax';
     else if (p.isGigantamax) slot = 'gigantamax';
@@ -593,7 +611,7 @@ function buildNickname(p, slot, convention) {
     } else {
       mid = qualLeagues.map(x=>x.pct+x.l).join('');
     }
-    return fitName(p.name, mid, nickSuf, 12);
+    return fitName(holdName, mid, nickSuf, 12); // #191: spare hundo → evo target name
   } else if (slot==='M') {
     const pv=Math.round(p.rankPctM||p.ivAvg||0);
     // Decision 1: the Master slot WINNER gets Ⓜ; non-winners (kept as raid/best-overall
