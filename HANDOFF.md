@@ -10,7 +10,16 @@ _Last updated: 23 Dec 2026_
 
 ## 🔴 NEEDS YOU NOW
 
-### Same role, same competition: backups and Master keeper target (#122, v3.5.109)
+### Spare hundos named after their evolution (#191, v3.5.110)
+**Status:** PR open from `feature/191-spare-hundo-evo-nick`, branched from main (v3.5.109).
+A hundo with no league slot and no `best_overall` (another hundo holds Master) now takes the
+evolved name in its review nick: `Flittle100mⒽ` → `Espathr100mⒽ`. Export 402: 26 nicknames
+change, nothing else. Full Jest suite green (1251 passed); e2e runs in CI.
+**Owner:** YOU
+**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/192 once CI is green. See `reviews/191-impl-summary.md`.
+_Updated: 23 Dec 2026_
+
+### Same role, same competition: backups and Master keeper target (#122, v3.5.109) — ✅ MERGED (PR #190)
 **Status:** PR open from `feature/122-same-role-competition`, branched from main (v3.5.108).
 1. An `X_affordable` backup is kept only for a near-tie: rounded rank within 1 point of the winner
    (`RULES.affordableBackupMaxRankGap`). A clear winner (e.g. 97 vs 92) gets no backup; an already

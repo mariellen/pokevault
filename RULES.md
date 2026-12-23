@@ -380,6 +380,16 @@ that league's `rankPct` is ignored and no slot is assigned for that league.
   `NameⒼ100Ⓗ` etc. with a league slot. A hundo kept with no league slot (best in family /
   "Hundo — always keep") is `NameⒽ`, named after the evolution target (#174, decided by
   Mariellen 22 Dec 2026): `DratiniⒽ` → `DragoniteⒽ`, `PiloswineⒽ` → `MamoswineⒽ`. Dust dollar-suffixes suppressed for hundos.
+- **Spare hundo (#191, v3.5.110, decided by Mariellen 23 Dec 2026):** a hundo that is not Lucky and
+  holds no league slot (L/G/U/M) and no `best_overall` — another hundo already holds the family's
+  Master slot — keeps its review holding format but is named after the evolution target too:
+  `Flittle100mⒽ` → `Espathr100mⒽ`, `Numel100mⒽ` → `Camerup100mⒽ`, `Tinkati100mⒽ` → `Tinkato100mⒽ`.
+  So it reads differently from the family's best-overall hundo (`EspathraⒽ`). Same target rule as
+  #174 (Pokégenie `Name (U)`, else `Name (G)`, else `terminalEvoFor(p)`), 12-character limit via
+  `fitName` (the circled `Ⓗ` counts as one). Purified `…Ⓗ*`; a shiny spare hundo with no shiny slot
+  keeps the shiny `Ⓡ` format on the evolved name (`EspathⓇ100Ⓗ※`). Unchanged: already-final species
+  (`Tinkato100mⒽ`), Eevee with no target, Clone Pikachu, Lucky hundos, user nick overrides. Nick
+  only: still kept, never traded.
 
 ### Nundo (0/0/0)
 - **Always keep** — collector's item. Nick `Name⓪`, `nundo` slot, `decision='keep'`.
@@ -752,7 +762,7 @@ Built by `buildNickname(p, slot)` in `analyse.js`. Max length 12 (GO cap), enfor
 | `gigantamax` | Best qualifying league symbol + rank%, else `Ⓡ` + IV% | `Ⓧ` in suffix |
 | `lucky` | `Ⓡ` + Master/IV% | also used for Lucky no-league, `best_overall`, shadow no-slot, and pure-hundo no-slot (`NameⒽ`); `base` = Pokégenie evo target (U, then G), else `terminalEvoFor(p)` (#174) |
 | `trade` | IV% + `t` | e.g. `Glaceon56t` |
-| `review` | Holding name: qualifying leagues as lowercase letters + rank%, e.g. `95g93u` | Shadow-purify uses purify league symbol + purifyRankPct; excludes dust >300k leagues for non-final non-legendary; falls back to best+master, never bare IV% |
+| `review` | Holding name: qualifying leagues as lowercase letters + rank%, e.g. `95g93u` | Shadow-purify uses purify league symbol + purifyRankPct; excludes dust >300k leagues for non-final non-legendary; falls back to best+master, never bare IV%; a spare hundo (not Lucky, no L/G/U/M/`best_overall` slot) uses the evo target name, same rule as `lucky` (#191) |
 
 ### Form prefix system
 When `p.specialForm`/`p.form` matches a key in `FORM_NICK_PREFIXES` (`config.js`), the short

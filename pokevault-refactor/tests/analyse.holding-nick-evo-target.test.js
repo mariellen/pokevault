@@ -219,7 +219,9 @@ describe('#174 — export 402 (skipped when the personal export is not present)'
     expect(get('Cyndaquil', 632).nickname).toBe('TyphlosioⓇ93');
     expect(get('Dratini', 574).nickname).toBe('DragoniteⒽ');
     expect(get('Piloswine', 1675).nickname).toBe('MamoswineⒽ');
-    expect(get('Numel', 906).nickname).toBe('CameruptⒽ');
+    // #191: since #190 a purified hundo Numel (CP 755) holds Master, so CP 906 is a spare hundo
+    // (no best_overall) and takes the #191 spare-hundo nick, still on the evolved name.
+    expect(get('Numel', 906).nickname).toBe('Camerup100mⒽ');
   });
 
   // The keepers whose nick this issue changes: best in family / best Legendary / best shadow
