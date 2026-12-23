@@ -480,3 +480,108 @@ describe('#182 per-form breakdown on species-level missing rows', () => {
     expect(html).not.toContain('Sawsbuck');
   });
 });
+
+// ─── #186: ✨ Available only hides forms that can't be obtained ───
+
+describe('#186 Available only + unobtainable forms', () => {
+  const VIV_ALL = ['Archipelago','Continental','Elegant','Fancy','Garden','High Plains','Icy Snow','Jungle','Marine','Meadow','Modern','Monsoon','Ocean','Polar','River','Sandstorm','Savanna','Sun','Tundra','Poké Ball'];
+  const CATCHABLE = VIV_ALL.filter(f => f !== 'Fancy' && f !== 'Poké Ball');
+  const vivAll = (num, extra) => CATCHABLE.map((f, i) => tag(num, f, Object.assign({ cp: 500 + i }, extra || {})));
+
+  it('1. Missing, Available only ON: Vivillon owning all 18 catchable patterns is not listed at all', () => {
+    const m = setup181(vivAll(666));
+    m.setDexShinyAvailOnly(true);
+    const html = render181(m);
+    expect(rowFor(html, 'Vivillon')).toBeNull();
+  });
+
+  it('2. Available only OFF: Fancy and Poké Ball are listed (today\'s behaviour, locked)', () => {
+    const m = setup181(vivAll(666));
+    expect(formsOf(render181(m), 'Vivillon')).toEqual(['Fancy', 'Poké Ball']);
+  });
+
+  it('3. Available only ON keeps catchable missing patterns and drops only Fancy / Poké Ball', () => {
+    const m = setup181([tag(666, 'Meadow')]);
+    m.setDexShinyAvailOnly(true);
+    const viv = formsOf(render181(m), 'Vivillon');
+    expect(viv).toHaveLength(17);
+    expect(viv).not.toContain('Fancy');
+    expect(viv).not.toContain('Poké Ball');
+    expect(viv).toContain('Polar');
+  });
+
+  it('4. Scatterbug: same list behaviour', () => {
+    const m = setup181(vivAll(664));
+    m.setDexShinyAvailOnly(true);
+    expect(rowFor(render181(m), 'Scatterbug')).toBeNull();
+    const m2 = setup181(vivAll(664));
+    expect(formsOf(render181(m2), 'Scatterbug')).toEqual(['Fancy', 'Poké Ball']);
+  });
+
+  it('5. Missing + Shiny + Available only: no-shiny species still hidden; species-level sub-line drops Fancy / Poké Ball', () => {
+    // Vivillon/Spewpa have is_shiny_available false in this fixture but inherit from Scatterbug (true)
+    const m = setup181([tag(931, 'Green Plumage'), tag(666, 'Meadow')]);
+    m.setDexQualShiny(true);
+    m.setDexShinyAvailOnly(true);
+    const html = render181(m);
+    expect(html).not.toContain('Squawkabilly');
+    const viv = formsOf(html, 'Vivillon');
+    expect(viv).toHaveLength(18);
+    expect(viv).not.toContain('Fancy');
+    expect(viv).toContain('Meadow'); // owned, but not as a shiny
+  });
+
+  it('6. Shiny-only entries: hidden only with the Shiny qualifier; available forms still listed', () => {
+    const m = setup181([tag(585, 'Spring', { isShiny: true })]);
+    m.UNAVAILABLE_FORMS.Deerling = { Winter: 'shiny' };
+    try {
+      m.setDexQualShiny(true);
+      m.setDexShinyAvailOnly(true);
+      expect(formsOf(render181(m), 'Deerling')).toEqual(['Summer', 'Autumn']);
+      m.setDexQualShiny(false); // plain Missing: a shiny-only gap is not a missing form
+      expect(formsOf(render181(m), 'Deerling')).toEqual(['Summer', 'Autumn', 'Winter']);
+    } finally {
+      delete m.UNAVAILABLE_FORMS.Deerling;
+    }
+  });
+
+  it('7. A species-level row whose only missing forms are unavailable is not shown with Available only ON', () => {
+    const m = setup181(vivAll(666)); // owns no shiny Vivillon at all
+    m.UNAVAILABLE_FORMS.Vivillon = Object.fromEntries(VIV_ALL.map(f => [f, 'shiny']));
+    try {
+      m.setDexQualShiny(true);
+      m.setDexShinyAvailOnly(true);
+      expect(rowFor(render181(m), 'Vivillon')).toBeNull();
+      m.setDexShinyAvailOnly(false);
+      expect(formsOf(render181(m), 'Vivillon')).toHaveLength(20);
+    } finally {
+      m.UNAVAILABLE_FORMS.Vivillon = { 'Fancy': 'form', 'Poké Ball': 'form' };
+    }
+  });
+
+  it('8. Available only never re-adds a hidden form through the forms block (with ✗ Evolvable on)', () => {
+    const m = setup181([tag(664, 'Ocean'), ...vivAll(666).filter(p => p.specialForm !== 'Ocean')]);
+    m.setDexShinyAvailOnly(true);
+    m.setDexExcludeEvolvable(true);
+    expect(rowFor(render181(m), 'Vivillon')).toBeNull();
+  });
+
+  it('9. Drift guard: every UNAVAILABLE_FORMS entry names a tracked form with a valid kind', () => {
+    const { UNAVAILABLE_FORMS, COLLECTION_SETS, SPECIES_FORMS } = loadDex();
+    Object.entries(UNAVAILABLE_FORMS).forEach(([sp, forms]) => {
+      const tracked = [...((COLLECTION_SETS[sp] && COLLECTION_SETS[sp].forms) || []), ...(SPECIES_FORMS[sp] || [])];
+      Object.entries(forms).forEach(([f, kind]) => {
+        expect(tracked).toContain(f);
+        expect(['form', 'shiny']).toContain(kind);
+      });
+    });
+  });
+
+  it('10. isFormUnavailable helper', () => {
+    const m = loadDex();
+    expect(m.isFormUnavailable('Vivillon', 'Fancy', false)).toBe(true);
+    expect(m.isFormUnavailable('Vivillon', 'Fancy', true)).toBe(true);
+    expect(m.isFormUnavailable('Vivillon', 'Meadow', true)).toBe(false);
+    expect(m.isFormUnavailable('Pikachu', 'Clone', true)).toBe(false);
+  });
+});

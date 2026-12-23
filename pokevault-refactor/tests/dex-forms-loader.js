@@ -76,6 +76,7 @@ function load() {
       setDexExcludeFamily: v => { dexExcludeFamily = v; },
       setDexShinyAvailOnly: v => { dexShinyAvailOnly = v; },
       ancestorOwnsForm, buildOwnedFormsByNum,
+      UNAVAILABLE_FORMS, isFormUnavailable, // #186
       window: window,
     };`
   );

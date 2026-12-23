@@ -1692,9 +1692,10 @@ function updateDexFilterButtons() {
     const el = document.getElementById(id);
     if (el) el.style.display = dexView === 'missing' ? '' : 'none';
   });
-  // "Available only" is only relevant in Missing+Shiny view
+  // "Available only": every Missing view (#186 — it also hides forms that can't be obtained,
+  // which matters without a qualifier too); with Shiny on it also hides "No shiny in GO" species.
   const shinyAvailEl = document.getElementById('dex-shiny-avail');
-  if (shinyAvailEl) shinyAvailEl.style.display = (dexView === 'missing' && dexQualShiny) ? '' : 'none';
+  if (shinyAvailEl) shinyAvailEl.style.display = dexView === 'missing' ? '' : 'none';
   // IV-under threshold is only relevant in Missing+Lucky view — keep its input synced to state
   // so a shortcut (or a deep link) setting dexIvUnder is reflected, not just user typing.
   const ivUnderRow = document.getElementById('dex-iv-under-row');
@@ -2077,9 +2078,16 @@ function renderDexMissingView(body, filteredSpecies) {
   // #181 rule B: with ✗ Evolvable on, drop a missing form F of S when an earlier stage of S is
   // owned in form F (qualifiers ignored) — she can evolve it (Red Flabébé -> Red Floette/Florges).
   const ownedFormsByNum = dexExcludeEvolvable ? buildOwnedFormsByNum(allPokemon, speciesById) : null;
-  const dropEvolvableForms = (s, forms) => dexExcludeEvolvable
-    ? forms.filter(f => !ancestorOwnsForm(s, f, speciesById, ownedFormsByNum))
-    : forms;
+  // #186: ✨ Available only also drops forms that can't be obtained (UNAVAILABLE_FORMS, data.js):
+  // 'form' kind in any Missing view, 'shiny' kind only with the Shiny qualifier. Both narrowing
+  // steps go through this one helper, so a dropped form can't come back via any path below.
+  const dropEvolvableForms = (s, forms) => {
+    let out = dexExcludeEvolvable
+      ? forms.filter(f => !ancestorOwnsForm(s, f, speciesById, ownedFormsByNum))
+      : forms;
+    if (dexShinyAvailOnly) out = out.filter(f => !isFormUnavailable(s.name, f, dexQualShiny));
+    return out;
+  };
   const missingFormsByNum = new Map();
   const speciesLevelMissingNums = new Set(missing.map(s => s.pokedex_number));
   const formRows = [];
@@ -2144,13 +2152,20 @@ function renderDexMissingView(body, filteredSpecies) {
   // no sub-line; with no qualifier active every species-level row is unowned, so nothing changes.
   const dexAnyQualifier = dexQualShiny || dexQualLucky || dexQualHundo || dexQualDmax || dexQualGmax || dexLeagueRank100.size > 0;
   if (dexAnyQualifier) {
+    const onlyUnavailable = new Set(); // #186
     missing.forEach(s => {
       if (missingFormsByNum.has(s.pokedex_number)) return; // forms row, already done
       const members = allPokemon.filter(p => Number(p.pokeNum) === s.pokedex_number);
       if (!members.length) return;
-      const formsMissing = dropEvolvableForms(s, getMissingForms(s.name, members, dexFormPredicate));
+      const raw = getMissingForms(s.name, members, dexFormPredicate);
+      const formsMissing = dropEvolvableForms(s, raw);
       if (formsMissing.length) missingFormsByNum.set(s.pokedex_number, formsMissing);
+      // #186: every form it's missing is one that can't be obtained -> nothing to get, hide it
+      else if (dexShinyAvailOnly && raw.length && raw.every(f => isFormUnavailable(s.name, f, dexQualShiny))) {
+        onlyUnavailable.add(s.pokedex_number);
+      }
     });
+    if (onlyUnavailable.size) missing = missing.filter(s => !onlyUnavailable.has(s.pokedex_number));
   }
 
   // Sort: in-GO first alphabetical, then not-in-GO

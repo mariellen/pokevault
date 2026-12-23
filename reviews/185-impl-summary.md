@@ -9,14 +9,14 @@
 - `pokevault-refactor/js/app.js`: both family-header call sites pass `ownedNames` (members' names).
 - `pokevault-refactor/tests/render-loader.js`: exports `familyFormFilterOptions` and `FORM_DROPDOWNS`.
 - `pokevault-refactor/tests/form-filter-family-union.test.js`: 9 new tests.
-- `RULES.md` (new "Family form filter options" section), `index.html` v3.5.105, `HANDOFF.md`.
+- `RULES.md` (new "Family form filter options" section), `index.html` v3.5.107, `HANDOFF.md`.
 
 ## Why
 The filter only read the primary species' list, so starter families labelled Bulbasaur/Charmander/
 Squirtle had no Clone or None option even with a tagged Clone final stage in them.
 
 ## Test results
-Full Jest suite: 62 suites, 1179 passed, 42 skipped, 1 todo. e2e runs in CI only.
+Full Jest suite: 62 suites, 1198 passed, 42 skipped, 1 todo. e2e runs in CI only.
 
 ## PR
 https://github.com/mariellen/pokevault/pull/187 (branched from main; independent of PR #184).

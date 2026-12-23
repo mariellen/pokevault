@@ -10,16 +10,27 @@ _Last updated: 22 Dec 2026_
 
 ## 🔴 NEEDS YOU NOW
 
-### Family form filter: options from every species in the family (#185, v3.5.105)
+### Family form filter: options from every species in the family (#185, v3.5.107)
 **Status:** PR open from `feature/185-family-form-filter-union`, branched from main. The family
 form filter now lists the forms of every species in the family, not only the primary's, so the
 Bulbasaur, Charmander and Squirtle families offer Clone and None when a final stage is present.
-Pikachu family unchanged. Full Jest suite green (1179 passed); e2e runs in CI.
+Pikachu family unchanged. Full Jest suite green (1198 passed); e2e runs in CI.
 **Owner:** YOU
 **Next action:** Review and merge https://github.com/mariellen/pokevault/pull/187 once CI is green. See `reviews/185-impl-summary.md`.
+_Updated: 23 Dec 2026_
+
+### Dex ✨ Available only hides unobtainable forms (#186, v3.5.106) — ✅ MERGED (PR #188)
+**Status:** PR open from `feature/186-avail-only-forms`, branched from PR #184's branch (merge #184
+first). ✨ Available only now shows in every Missing view and drops forms that can't be obtained
+(`UNAVAILABLE_FORMS` in `data.js`, seeded with Vivillon/Scatterbug Fancy and Poké Ball) from the
+Missing forms lists; a species left with only those is not listed. Full Jest suite green
+(1189 passed); e2e runs in CI.
+**Owner:** YOU
+**Next action:** Confirm the Fancy / Poké Ball entries and showing the button in all Missing views,
+then review and merge https://github.com/mariellen/pokevault/pull/188 after #184. See `reviews/186-impl-summary.md`.
 _Updated: 22 Dec 2026_
 
-### Dex Missing: per-form breakdown on species with no shiny (#182, v3.5.104) — ✅ MERGED (PR #184)
+### Dex Missing: per-form breakdown on species with no shiny (#182, v3.5.104)
 **Status:** PR open from `feature/182-dex-species-row-forms`, branched from #181's branch (#181 is
 merged as PR #183). Under any qualifier, an owned species-level missing row now gets the `Missing forms: …`
 sub-line too, so Missing + Shiny shows which Deerling seasons, Vivillon patterns or Flabébé colours

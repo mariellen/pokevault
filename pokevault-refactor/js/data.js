@@ -357,6 +357,29 @@ function getMissingForms(speciesName, members, predicate = () => true) {
   return allForms.filter(f => !satisfied.has(f));
 }
 
+// #186: forms that can't be obtained in Pokémon GO, for the dex "✨ Available only" filter. A
+// display filter only: Have counts and COLLECTION_SETS targets (e.g. Vivillon 20) are unchanged.
+// Keyed by species, then form (the exact COLLECTION_SETS / SPECIES_FORMS string). Two kinds:
+//   'form'  — the form itself can't be obtained (hidden in every Missing view with Available only)
+//   'shiny' — the form exists but has no shiny yet (hidden only when the Shiny qualifier is on)
+// Update this when Niantic releases a form or its shiny: delete the line (or change 'form' to
+// 'shiny'). Only list what's confirmed; an unknown form stays listed. Every key is drift-guarded
+// against COLLECTION_SETS ∪ SPECIES_FORMS in tests/dex_forms.test.js. Spewpa isn't here because it
+// has no tracked form list (not in COLLECTION_SETS).
+const UNAVAILABLE_FORMS = {
+  Vivillon:   { 'Fancy': 'form', 'Poké Ball': 'form' },
+  Scatterbug: { 'Fancy': 'form', 'Poké Ball': 'form' },
+};
+
+// #186: true when `form` of `speciesName` can't be obtained — always for kind 'form', and for kind
+// 'shiny' only when the Shiny qualifier is on (shinyQualifier).
+function isFormUnavailable(speciesName, form, shinyQualifier) {
+  const kind = UNAVAILABLE_FORMS[speciesName] && UNAVAILABLE_FORMS[speciesName][form];
+  if (kind === 'form') return true;
+  if (kind === 'shiny') return !!shinyQualifier;
+  return false;
+}
+
 const FORM_SEARCH = {
   'Polar':'polar','Marine':'marine','Savanna':'savanna','Jungle':'jungle',
   'Meadow':'meadow','Modern':'modern','Tundra':'tundra','Continental':'continental',
