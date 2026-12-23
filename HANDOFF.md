@@ -16,7 +16,7 @@ A hundo with no league slot and no `best_overall` (another hundo holds Master) n
 evolved name in its review nick: `Flittle100mⒽ` → `Espathr100mⒽ`. Export 402: 26 nicknames
 change, nothing else. Full Jest suite green (1251 passed); e2e runs in CI.
 **Owner:** YOU
-**Next action:** Review and merge PR_URL_191 once CI is green. See `reviews/191-impl-summary.md`.
+**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/192 once CI is green. See `reviews/191-impl-summary.md`.
 _Updated: 23 Dec 2026_
 
 ### Same role, same competition: backups and Master keeper target (#122, v3.5.109) — ✅ MERGED (PR #190)

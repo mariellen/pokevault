@@ -69,4 +69,4 @@ Pawniard Pokégenie's Bisharp, per the "Pokégenie target first" rule. The Pikac
 untagged Pikachu; tagging it Clone keeps `Pikachu100mⒽ`.
 
 ## PR URL
-(added after opening)
+https://github.com/mariellen/pokevault/pull/192
