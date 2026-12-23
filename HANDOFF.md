@@ -19,7 +19,7 @@ manual tag is set. Genesect keeps its IV-based Master slot (`keepMaster`), so th
 `GenesectⓂ96`. Export 402: only Genesect rows change (14 untagged; 8 with the drive tags from the
 issue). Full Jest suite green (1273 passed); e2e runs in CI.
 **Owner:** YOU
-**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/PRNUM once CI is green, then import `genesect_drives_import_410.csv`. See `reviews/194-impl-summary.md`.
+**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/195 once CI is green, then import `genesect_drives_import_410.csv`. See `reviews/194-impl-summary.md`.
 _Updated: 24 Dec 2026_
 
 ### Spare hundos named after their evolution (#191, v3.5.110) — ✅ MERGED (PR #192)
