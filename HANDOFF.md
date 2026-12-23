@@ -1,5 +1,5 @@
 # PokéVault Handoff
-_Last updated: 23 Dec 2026_
+_Last updated: 24 Dec 2026_
 
 > **How to use this file**
 > Open this whenever you come back to PokéVault.
@@ -10,7 +10,19 @@ _Last updated: 23 Dec 2026_
 
 ## 🔴 NEEDS YOU NOW
 
-### Spare hundos named after their evolution (#191, v3.5.110)
+### Genesect drives as a collection set (#194, v3.5.111)
+**Status:** PR open from `feature/194-genesect-drives`, branched from main (v3.5.110).
+Genesect is now a `COLLECTION_SETS` species with five drives (None/Burn/Chill/Douse/Shock): best IV%
+of each tagged drive is kept, duplicates trade, untagged Genesect go to review, and Dex Missing lists
+missing drives. Pokégenie's Burn/Chill rows join the one Genesect family and count as the tag until a
+manual tag is set. Genesect keeps its IV-based Master slot (`keepMaster`), so the best one stays
+`GenesectⓂ96`. Export 402: only Genesect rows change (14 untagged; 8 with the drive tags from the
+issue). Full Jest suite green (1273 passed); e2e runs in CI.
+**Owner:** YOU
+**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/195 once CI is green, then import `genesect_drives_import_410.csv`. See `reviews/194-impl-summary.md`.
+_Updated: 24 Dec 2026_
+
+### Spare hundos named after their evolution (#191, v3.5.110) — ✅ MERGED (PR #192)
 **Status:** PR open from `feature/191-spare-hundo-evo-nick`, branched from main (v3.5.109).
 A hundo with no league slot and no `best_overall` (another hundo holds Master) now takes the
 evolved name in its review nick: `Flittle100mⒽ` → `Espathr100mⒽ`. Export 402: 26 nicknames

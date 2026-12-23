@@ -502,7 +502,9 @@ keeper **without** a completeness set — Pikachu has 100+ costumes, so no "miss
   (confirmed plain) are NOT costumes: those members get no keeper and compete normally. For
   `COSTUME_KEEPER_SPECIES` the Master-strip below applies **only to tagged** members, so an
   untagged / `'None'` Pikachu can still be an IV-based Master/best-overall keeper. (For
-  `COLLECTION_SETS` species the strip stays unconditional — unchanged v3.5.64 behaviour.)
+  `COLLECTION_SETS` species the strip stays unconditional — unchanged v3.5.64 behaviour — except a
+  set with `keepMaster: true`, which is never stripped: Genesect, #194.) A set that lists `'None'`
+  in its forms (Genesect's no-drive slot) treats `'None'` as a real form (`collectionCountsNone`).
 - **Cosmetic collection-form species are NOT IV-based Master mons.** Master rank = IV%, so every
   species "qualifies"; the per-form keeper strips any `M`/`M_tentative` slot + affordability
   winner flags and is excluded from the ML grey-placeholder pass, so they render `NameⓇ{IV%}`
@@ -543,6 +545,31 @@ keeper **without** a completeness set — Pikachu has 100+ costumes, so no "miss
   that hold a real league slot, or are lucky/shiny/hundo, keep as before.
 - `!` and `?` are stored literally. They never go into a GO search string (`FORM_SEARCH` has no Unown
   entries — in GO search `!` means NOT), the nick, or inline JS; HTML attributes go through `esc()`.
+
+### Genesect drives (#194, v3.5.111)
+- Genesect is a `COLLECTION_SETS` species: 5 forms — `None` (no drive), `Burn`, `Chill`, `Douse`,
+  `Shock` (`FORM_DROPDOWNS.Genesect` = `'Unknown'`, `'None'`, then the drives alphabetically).
+  Here `'None'` **is** a form: it fills the fifth slot of the set and the Dex Missing view
+  (`collectionCountsNone(species)`; everywhere else `'None'` means "confirmed plain, no form").
+- In game the drive is the colour of the block on top of its head: Chill lavender, Burn crimson,
+  Douse blue, Shock gold, no drive orange. GO search can't find a drive, so there's no `FORM_SEARCH`
+  entry, and drives are decorative: no nick prefix (#55).
+- **One family.** `Burn`/`Chill`/`Douse`/`Shock` were taken out of `FORM_SPLIT_FORMS`, so the few
+  Genesect that Pokégenie exports with a drive join the Normal ones in family `649`. Their
+  Pokégenie `Form` counts as the tag when no manual tag is set (`POKEGENIE_FORM_TAGS` +
+  `applyPokegenieFormTag`, run after the overrides; a manual tag, `'Unknown'` included, wins). The
+  same values are cleared from `Form (G/U/L)` so they compete in the same league pools as the
+  Normal ones (a drive doesn't change stats). Stable keys still include the Pokégenie form, so
+  existing overrides keep working.
+- **Keepers:** the best IV% of each tagged drive is kept (the per-form collection keeper above).
+  **`keepMaster`:** Genesect is a real Master League/raid Pokémon, so its IV-based Master slot is
+  not stripped — the overall best keeps `GenesectⓂ{IV%}` (and also fills its drive slot); the best
+  of each other drive is `GenesectⓇ{IV%}` (grey star under 90%). Non-best duplicates of a drive
+  trade. Untagged Genesect go to `review` ("set pattern") instead of trade, so the mythical is never
+  culled before its drive is set.
+- **Shiny:** same as Furfrou/Vivillon — a shiny is in its drive's bucket. A shiny that is the best
+  of its drive fills that slot (and keeps via the shiny rule); a lower-IV non-shiny of that drive
+  trades.
 
 ### Holding nick names the evolution target (#174, v3.5.102)
 - The shared `lucky` nick slot — Lucky with no league, `best_overall`, best `shadow`, purified
@@ -678,6 +705,8 @@ Two kinds of forms, two lists — never merge them:
   hand-tag a form Pokégenie already told us.
 - **Self-tagged forms** (`FORM_DROPDOWNS` / `COLLECTION_SETS`): Pokégenie leaves `Form` blank;
   Mariellen records them herself via the Set Forms modal (`p.specialForm`/`p.vivillonPattern`).
+  (Genesect, #194: Pokégenie exports a drive only now and then; when it does, that counts as the
+  tag until she sets one.)
 
 **Single-helper rule:** `getFormKey(p, speciesName)` (data.js) is the one answer to "which form is
 this Pokémon?" — self-tagged wins, else Pokégenie's own `Form`. `getMissingForms(speciesName,

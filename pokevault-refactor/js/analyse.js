@@ -22,7 +22,8 @@ const FORM_SPLIT_FORMS = new Set(['Alola','Galar','Hisui','Paldea',
   'Plant','Sandy','Trash',
   'Midnight','Dusk','Midday', // Lycanroc battle forms — 'Midday' added (v3.5.56) for symmetry
 
-  'Burn','Chill','Douse','Shock',
+  // #194: Genesect drives (Burn/Chill/Douse/Shock) removed — they're one family with the Normal
+  // Genesect and tracked as a collection set (COLLECTION_SETS.Genesect, data.js).
   'Roaming','Hero',
   'Aria','Pirouette',
   'Land','Sky',
@@ -1084,6 +1085,9 @@ function analyse(rows) {
       if (ov.special_form) p.specialForm = normalizeFormString(ov.special_form);
     });
   }
+  // #194: a Pokégenie Form that counts as the tag (Genesect Burn/Chill…) fills in when no manual
+  // tag is set. Runs after the overrides so a manual tag always wins.
+  parsed.forEach(p => { if (typeof applyPokegenieFormTag === 'function') applyPokegenieFormTag(p); });
   // #172: a member tagged with a non-evolving form (Clone Pikachu) is final-stage — drop its evo
   // targets and capped-league ranks ONCE, here, before purify/slot/nick passes read them.
   parsed.forEach(p => { if (typeof isFinalStageForm === 'function' && isFinalStageForm(p)) applyFinalStageForm(p); });
@@ -1863,7 +1867,9 @@ function analyse(rows) {
         const form = p.specialForm || p.vivillonPattern;
         // #83: 'Unknown' (not yet identified) and 'None' (confirmed plain) are NOT costumes — those
         // members get no keeper and compete normally. Only a real set form buckets per-costume.
-        const isRealForm = !!form && form !== 'Unknown' && form !== 'None';
+        // #194: …except in a set that lists 'None' as a form (Genesect's no-drive slot).
+        const isRealForm = !!form && form !== 'Unknown'
+          && (form !== 'None' || (typeof collectionCountsNone === 'function' && collectionCountsNone(p.name)));
         if (isRealForm) {
           const sameForm = members.filter(m => m.name === p.name
             && (m.specialForm || m.vivillonPattern) === form);
@@ -1882,7 +1888,9 @@ function analyse(rows) {
         // #83: for COLLECTION_SETS species this is unconditional (existing v3.5.64 behaviour); for
         // costume-keeper species (Pikachu family) only strip TAGGED costumes, so untagged / 'None'
         // Pikachu compete normally (can still be an IV-based Master/best-overall keeper).
-        const stripMaster = (typeof COLLECTION_SETS !== 'undefined' && !!COLLECTION_SETS[p.name]) || isRealForm;
+        // #194: a set with keepMaster (Genesect, a real Master League Pokémon) keeps its Master slot.
+        const collSet = typeof COLLECTION_SETS !== 'undefined' ? COLLECTION_SETS[p.name] : null;
+        const stripMaster = collSet ? !collSet.keepMaster : isRealForm;
         if (stripMaster) {
           p.slots = p.slots.filter(s => s !== 'M' && s !== 'M_tentative');
           p.wonMasterSlot = false;
