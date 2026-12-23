@@ -18,7 +18,7 @@ then CP (was favourite before stage). A stale favourited pre-evolution row (Pok�
 row after an evolve) no longer beats the Pokémon it became. Single-stage sets unchanged. Export 402
 (no form tags): 0 rows change. Full Jest suite green (1330 passed); e2e runs in CI.
 **Owner:** YOU
-**Next action:** Review and merge the #200 PR once CI is green. See `reviews/200-impl-summary.md`.
+**Next action:** Review and merge once CI is green. https://github.com/mariellen/pokevault/pull/201 — see `reviews/200-impl-summary.md`.
 _Updated: 24 Dec 2026_
 
 ### Collection keepers per evolution family, all keepers green (#197, v3.5.113) — ✅ MERGED (PR #198)

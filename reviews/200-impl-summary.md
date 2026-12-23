@@ -31,7 +31,7 @@ tags for these lines, so the per-form keeper never runs for them; export 410 wit
 available here, so the issue's three groups are covered by the unit tests instead.
 
 ## PR URL
-See HANDOFF.md.
+https://github.com/mariellen/pokevault/pull/201
 
 ## Deviations
 None.
