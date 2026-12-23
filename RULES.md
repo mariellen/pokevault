@@ -507,9 +507,12 @@ keeper **without** a completeness set — Pikachu has 100+ costumes, so no "miss
   `COSTUME_KEEPER_SPECIES` costumes) still buckets by **species + form**. A tagged Spewpa competes in
   the Vivillon line (Spewpa has no `COLLECTION_SETS` entry, so an untagged one is ordinary); an
   unscanned middle stage needs no handling.
-  - **Winner:** highest `ivAvg`, then favourite, then the **more evolved stage** (Pokégenie keeps
-    the old pre-evolution row after an evolve, same IVs — Flabébé Red 603, Floette Red 870 and
-    Florges Red 1840 at the same IVs are one Pokémon and collapse to Florges), then higher CP.
+  - **Winner:** highest `ivAvg`, then the **more evolved stage**, then favourite, then higher CP
+    (#200, v3.5.114: stage now ranks before favourite; #197 had favourite first). Pokégenie keeps
+    the old pre-evolution row after an evolve, same IVs, and that stale row can still carry a
+    favourite flag — Flabébé Red 603 (favourite), Floette Red 870 and Florges Red 1840 at the same
+    IVs are one Pokémon and collapse to Florges. Favourite only breaks ties within one stage.
+    Single-stage sets (Furfrou, Squawkabilly, Unown, Genesect) are unaffected.
   - **Non-winners** get no `collection` slot and go through the normal pipeline (trade, or review
     if ≥90%), so they show in the Cull modal. E.g. a Scatterbug CP 210 Monsoon (98%) is the
     Monsoon keeper `VivillonⓇ98`; a Vivillon Monsoon CP 768 (82%) trades.
