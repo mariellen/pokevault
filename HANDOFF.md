@@ -19,7 +19,19 @@ Pikachu family unchanged. Full Jest suite green (1179 passed); e2e runs in CI.
 **Next action:** Review and merge https://github.com/mariellen/pokevault/pull/187 once CI is green. See `reviews/185-impl-summary.md`.
 _Updated: 22 Dec 2026_
 
-### Dex Missing: forms rows respect filters + ✗ Evolvable on form lines (#181, v3.5.103)
+### Dex Missing: per-form breakdown on species with no shiny (#182, v3.5.104) — ✅ MERGED (PR #184)
+**Status:** PR open from `feature/182-dex-species-row-forms`, branched from #181's branch (#181 is
+merged as PR #183). Under any qualifier, an owned species-level missing row now gets the `Missing forms: …`
+sub-line too, so Missing + Shiny shows which Deerling seasons, Vivillon patterns or Flabébé colours
+have no shiny yet. ✗ Evolvable and the other filters behave as in #181. Full Jest suite green
+(1159 passed); e2e runs in CI.
+**Owner:** YOU
+**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/184 once CI is green. Hiding unobtainable forms
+is issue #186.
+See `reviews/182-impl-summary.md`.
+_Updated: 22 Dec 2026_
+
+### Dex Missing: forms rows respect filters + ✗ Evolvable on form lines (#181, v3.5.103) — ✅ MERGED (PR #183)
 **Status:** PR open from `feature/181-dex-forms-respect-filters`. The Missing view's forms rows are
 now worked out before ✗ Evolvable / Excl. Family / Dmax / Gmax / ✨ Available only, and those filters
 run on the combined list, so owned Squawkabilly and Enamorus no longer come back under Shiny +

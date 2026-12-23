@@ -672,8 +672,8 @@ logic itself. Drift guards live in `tests/dex_forms.test.js`.
 **Dex Missing view:** a species row shows if EITHER the existing species-level "missing" test
 fires OR it's owned but `getMissingForms` still returns forms under the active qualifiers (shiny/
 lucky/Dmax/Gmax/hundo/league-rank-100) — e.g. owning shiny Giratina Altered but not shiny Origin.
-Only the latter case gets a `Missing forms: …` sub-line; a wholly-missing species renders exactly
-as before.
+Only the latter case gets a `Missing forms: …` sub-line (since #182, owned species-level rows under
+a qualifier get one too, see below); a wholly-missing species renders exactly as before.
 
 **Filter order (#181, v3.5.103):** the forms rows are worked out first, then the species-level
 filters run once on the combined list, so a species they remove can't come back as a forms row:
@@ -696,6 +696,14 @@ Red Flabébé hides Red on Floette and Florges; a Blue Floette also hides Blue o
 Flabébé → Floette → Florges, Deerling → Sawsbuck and Scatterbug → (Spewpa) → Vivillon. Species with
 no ancestor or whose form changes on evolution are unaffected. A species with no forms left is not
 listed. Helpers: `ancestorOwnsForm()` / `buildOwnedFormsByNum()` in `app.js`.
+
+**Sub-line on species-level rows (#182, v3.5.104):** when any qualifier is active (shiny, lucky,
+hundo, Dmax, Gmax, league 100%) and a species-level missing row is owned (has at least one member)
+and has a tracked form list, it also gets the `Missing forms: …` sub-line, worked out with the same
+predicate and the same ✗ Evolvable rule. An owned Deerling with no shiny lists all four seasons
+under Missing + Shiny. Wholly unowned species, species with no form list, and rows with no qualifier
+active get no sub-line. It's worked out after every filter, so a hidden row stays hidden. Forms that
+can't be obtained in GO (e.g. shiny Fancy / Poké Ball Vivillon) still show.
 
 ---
 

@@ -393,3 +393,90 @@ describe('#181 B. ✗ Evolvable on form lines', () => {
     expect(owned.has(669)).toBe(false);
   });
 });
+
+// ─── #182: species-level rows of owned species get the forms sub-line under a qualifier ───
+
+describe('#182 per-form breakdown on species-level missing rows', () => {
+  it('1. Owned Deerling, no shiny: Missing + Shiny lists all four seasons on the row', () => {
+    const m = setup181([tag(585, 'Spring'), tag(585, 'Summer')]);
+    m.setDexQualShiny(true);
+    const html = render181(m);
+    expect(rowFor(html, 'Deerling')).not.toContain('No shiny in GO');
+    expect(formsOf(html, 'Deerling')).toEqual(['Spring', 'Summer', 'Autumn', 'Winter']);
+  });
+
+  it('2. Owned Deerling with a shiny Spring: row shows Summer, Autumn, Winter (locked)', () => {
+    const m = setup181([tag(585, 'Spring', { isShiny: true })]);
+    m.setDexQualShiny(true);
+    expect(formsOf(render181(m), 'Deerling')).toEqual(['Summer', 'Autumn', 'Winter']);
+  });
+
+  it('3. Unowned species: no sub-line', () => {
+    const m = setup181([]);
+    m.setDexQualShiny(true);
+    const html = render181(m);
+    expect(rowFor(html, 'Floette')).not.toBeNull();
+    expect(formsOf(html, 'Floette')).toEqual([]);
+    expect(html).not.toContain('Missing forms');
+  });
+
+  it('4. Owned species with no form list (Lucario): no sub-line', () => {
+    const m = setup181([mon({ pokeNum: 448 })]);
+    m.setDexQualShiny(true);
+    const html = render181(m);
+    expect(rowFor(html, 'Lucario')).not.toBeNull();
+    expect(formsOf(html, 'Lucario')).toEqual([]);
+  });
+
+  it('5. No qualifier active: species-level rows (unowned only) have no sub-line', () => {
+    const m = setup181([tag(585, 'Spring')]);
+    const html = render181(m);
+    expect(rowFor(html, 'Lucario')).not.toBeNull();
+    expect(formsOf(html, 'Lucario')).toEqual([]);
+    expect(formsOf(html, 'Sawsbuck')).toEqual([]);
+  });
+
+  it('6. Combined with Available only: a species hidden by Available only stays hidden', () => {
+    const m = setup181([tag(931, 'Green Plumage'), tag(585, 'Spring')]);
+    m.setDexQualShiny(true);
+    m.setDexShinyAvailOnly(true);
+    const html = render181(m);
+    expect(html).not.toContain('Squawkabilly');
+    expect(formsOf(html, 'Deerling')).toEqual(['Spring', 'Summer', 'Autumn', 'Winter']);
+  });
+
+  it('7. Lucky, Hundo and league 100% also trigger the sub-line (Dmax/Gmax: owned species are already forms rows)', () => {
+    const quals = [
+      m => m.setDexQualLucky(true),
+      m => m.setDexQualHundo(true),
+      m => m.setDexLeagueRank100(new Set(['G'])),
+    ];
+    quals.forEach(q => {
+      const m = setup181([tag(669, 'Red')]);
+      q(m);
+      expect(formsOf(render181(m), 'Flabébé')).toEqual(['Red', 'Yellow', 'Orange', 'Blue', 'White']);
+    });
+  });
+
+  it('8. ✗ Evolvable keeps rule B: owned species-level rows with an owned ancestor are dropped, others list every form', () => {
+    // Vivillon owned (no shiny), Scatterbug unowned -> species-level row survives ✗ Evolvable
+    const m = setup181([tag(666, 'Meadow')]);
+    m.setDexQualShiny(true);
+    m.setDexExcludeEvolvable(true);
+    const viv = formsOf(render181(m), 'Vivillon');
+    expect(viv).toHaveLength(20);
+    // Florges owned (no shiny) with Red Flabébé owned -> species-level ✗ Evolvable hides the row
+    const m2 = setup181([tag(669, 'Red'), tag(671, 'Blue')]);
+    m2.setDexQualShiny(true);
+    m2.setDexExcludeEvolvable(true);
+    expect(rowFor(render181(m2), 'Florges')).toBeNull();
+  });
+
+  it('9. Excl. Family: a species-level row hidden by the family filter stays hidden', () => {
+    const m = setup181([tag(585, 'Spring', { isShiny: true }), tag(586, 'Winter')]);
+    m.setDexQualShiny(true);
+    m.setDexExcludeFamily(true);
+    const html = render181(m);
+    expect(html).not.toContain('Sawsbuck');
+  });
+});
