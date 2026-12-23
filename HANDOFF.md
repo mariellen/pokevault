@@ -1,5 +1,5 @@
 # PokéVault Handoff
-_Last updated: 22 Dec 2026_
+_Last updated: 23 Dec 2026_
 
 > **How to use this file**
 > Open this whenever you come back to PokéVault.
@@ -10,7 +10,19 @@ _Last updated: 22 Dec 2026_
 
 ## 🔴 NEEDS YOU NOW
 
-### Family form filter: options from every species in the family (#185, v3.5.107)
+### Evolution table completeness (#176, v3.5.108)
+**Status:** PR open from `feature/176-evolution-table-completeness`, branched from main (v3.5.107).
+`VALID_EVOLUTIONS` gained the 46 species it was missing (Gabite, Pupitar, Graveler, Machoke, Metang,
+Poliwhirl, Budew, Cosmog…), checked against PokéAPI by a new completeness test, so Pokégenie's
+targets for them are no longer dropped. A missing entry now warns once per species and is counted in
+`analyse()`'s `diagnostics`. Export 402: 321 missing-entry warnings → 0; 221 rows change, 45 in
+decision/slot/star (listed in the impl summary). Full Jest suite green (1219 passed); e2e runs in CI.
+**Owner:** YOU
+**Next action:** Review the export 402 changes in `reviews/176-impl-summary.md` (the two Gabite
+examples lose their slots to better Garchomp candidates), then merge https://github.com/mariellen/pokevault/pull/189 once CI is green.
+_Updated: 23 Dec 2026_
+
+### Family form filter: options from every species in the family (#185, v3.5.107) — ✅ MERGED (PR #187)
 **Status:** PR open from `feature/185-family-form-filter-union`, branched from main. The family
 form filter now lists the forms of every species in the family, not only the primary's, so the
 Bulbasaur, Charmander and Squirtle families offer Clone and None when a final stage is present.
