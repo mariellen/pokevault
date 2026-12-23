@@ -10,7 +10,16 @@ _Last updated: 22 Dec 2026_
 
 ## 🔴 NEEDS YOU NOW
 
-### Dex ✨ Available only hides unobtainable forms (#186, v3.5.106)
+### Family form filter: options from every species in the family (#185, v3.5.107)
+**Status:** PR open from `feature/185-family-form-filter-union`, branched from main. The family
+form filter now lists the forms of every species in the family, not only the primary's, so the
+Bulbasaur, Charmander and Squirtle families offer Clone and None when a final stage is present.
+Pikachu family unchanged. Full Jest suite green (1198 passed); e2e runs in CI.
+**Owner:** YOU
+**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/187 once CI is green. See `reviews/185-impl-summary.md`.
+_Updated: 23 Dec 2026_
+
+### Dex ✨ Available only hides unobtainable forms (#186, v3.5.106) — ✅ MERGED (PR #188)
 **Status:** PR open from `feature/186-avail-only-forms`, branched from PR #184's branch (merge #184
 first). ✨ Available only now shows in every Missing view and drops forms that can't be obtained
 (`UNAVAILABLE_FORMS` in `data.js`, seeded with Vivillon/Scatterbug Fancy and Poké Ball) from the
@@ -28,8 +37,8 @@ sub-line too, so Missing + Shiny shows which Deerling seasons, Vivillon patterns
 have no shiny yet. ✗ Evolvable and the other filters behave as in #181. Full Jest suite green
 (1159 passed); e2e runs in CI.
 **Owner:** YOU
-**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/184 once CI is green. Open question:
-do you want a way to hide forms that can't be obtained (e.g. shiny Fancy / Poké Ball Vivillon)?
+**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/184 once CI is green. Hiding unobtainable forms
+is issue #186.
 See `reviews/182-impl-summary.md`.
 _Updated: 22 Dec 2026_
 

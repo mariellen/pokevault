@@ -503,7 +503,7 @@ function renderFamily(fam,isOpen){
         ${completeIcons?`<span class="fam-badge" style="font-size:11px" title="Completeness icons">${completeIcons}</span>`:''}
       </div>
       <div class="fam-header-row2">
-        ${formFilterSelect(primaryName,key)}
+        ${formFilterSelect(primaryName,key,ownedNames)}
         <span class="fam-league-dots">${leagueDots}</span>
         <button class="copy-search-btn" data-fam="${nameEsc}" onclick="event.stopPropagation();openCullModal(this.dataset.fam)" title="View in Cull modal" aria-label="View ${primaryName} in Cull modal">🗑</button>
         <span class="fam-chevron">▶</span>
@@ -838,7 +838,7 @@ function renderFamilyFiltered(fam,isOpen,activeLeagues,rankMap){
         ${completeIcons?`<span class="fam-badge" style="font-size:11px" title="Completeness icons">${completeIcons}</span>`:''}
       </div>
       <div class="fam-header-row2">
-        ${formFilterSelect(primaryName,key)}
+        ${formFilterSelect(primaryName,key,ownedNames)}
         <span class="fam-league-dots">${leagueDots}</span>
         <button class="copy-search-btn" data-fam="${nameEsc}" onclick="event.stopPropagation();openCullModal(this.dataset.fam)" title="View in Cull modal" aria-label="View ${primaryName} in Cull modal">🗑</button>
         <span class="fam-chevron">▶</span>

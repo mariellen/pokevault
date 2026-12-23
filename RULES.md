@@ -577,6 +577,19 @@ keeper **without** a completeness set — Pikachu has 100+ costumes, so no "miss
 - **To add another non-evolving costume:** add its exact string to `NON_EVOLVING_FORMS.Pikachu`
   once it's confirmed in game (no Evolve button). No logic change. Don't guess.
 
+### Family form filter options (#185, v3.5.107)
+- The per-family form filter (`formFilterSelect`, `render.js`, added in #65) offers the **union of
+  `FORM_DROPDOWNS` for every species present in the family** (members' names), worked out by
+  `familyFormFilterOptions(primaryName, speciesNames)`. The primary species' own forms come first in
+  their list order, then the other stages' forms alphabetically. `'Unknown'` is never an option and
+  there are no duplicates.
+- So a Bulbasaur/Charmander/Squirtle family with a Venusaur/Charizard/Blastoise in it offers
+  `Pikachu Visor`, `Clone`, `None`. The Pikachu family is unchanged (the Pikachu list already holds
+  every Pichu and Raichu form).
+- The filter shows when any species in the family has a list, even if the primary has none. It
+  shows nothing when no species has one. Filtering itself (`filterFamilyByForm`, `data-form`) is
+  unchanged.
+
 ### Pikachu costume list (#77; extended #163, v3.5.95)
 - The costume labels live in **one place only**: `FORM_DROPDOWNS.Pikachu` (`data.js`), `'Unknown'`
   then `'None'` pinned first, the rest alphabetical. Pichu and Raichu have their own shorter lists.
