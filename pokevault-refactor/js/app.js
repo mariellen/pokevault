@@ -2084,7 +2084,7 @@ function renderDexMissingView(body, filteredSpecies) {
   const speciesLevelMissingNums = new Set(missing.map(s => s.pokedex_number));
   const formRows = [];
   filteredSpecies.forEach(s => {
-    if (speciesLevelMissingNums.has(s.pokedex_number)) return; // species-level row (or filtered out below)
+    if (speciesLevelMissingNums.has(s.pokedex_number)) return; // species-level row (or filtered out below); #182 adds its sub-line later
     const members = allPokemon.filter(p => Number(p.pokeNum) === s.pokedex_number);
     if (!members.length) return; // wholly unowned — covered by the species-level test above
     const formsMissing = dropEvolvableForms(s, getMissingForms(s.name, members, dexFormPredicate));
@@ -2135,6 +2135,22 @@ function renderDexMissingView(body, filteredSpecies) {
   // Task 5: Available only — hide "No shiny in GO" species when Shiny+Missing+Available only
   if (dexQualShiny && dexShinyAvailOnly) {
     missing = missing.filter(s => isShinyAvailableInChain(s, speciesById));
+  }
+
+  // #182: species-level rows (no qualifying member at all, e.g. owned Deerling with zero shinies)
+  // get the same `Missing forms: …` sub-line when a qualifier is active and the species is owned.
+  // Same predicate and ✗ Evolvable rule B as the forms rows. Runs after every filter, so a row a
+  // filter removed stays removed. Wholly unowned species and species with no tracked form list get
+  // no sub-line; with no qualifier active every species-level row is unowned, so nothing changes.
+  const dexAnyQualifier = dexQualShiny || dexQualLucky || dexQualHundo || dexQualDmax || dexQualGmax || dexLeagueRank100.size > 0;
+  if (dexAnyQualifier) {
+    missing.forEach(s => {
+      if (missingFormsByNum.has(s.pokedex_number)) return; // forms row, already done
+      const members = allPokemon.filter(p => Number(p.pokeNum) === s.pokedex_number);
+      if (!members.length) return;
+      const formsMissing = dropEvolvableForms(s, getMissingForms(s.name, members, dexFormPredicate));
+      if (formsMissing.length) missingFormsByNum.set(s.pokedex_number, formsMissing);
+    });
   }
 
   // Sort: in-GO first alphabetical, then not-in-GO
@@ -2198,8 +2214,8 @@ function renderDexMissingView(body, filteredSpecies) {
     // #121: safeName only escapes a stray apostrophe for the inline onclick string — checked
     // is re-read from dexSelected (not the DOM) so a row keeps its tick after any bugfix re-render.
     const checked = dexSelected.has(goSpeciesToken(s.name)) ? 'checked' : ''; // #175: keyed by GO token
-    // #155: species owned overall but missing a tracked form (not species-level missing —
-    // those never get a sub-line, see the brief's "show the row exactly as today" rule).
+    // #155: species owned overall but missing a tracked form. #182: also owned species-level
+    // rows when a qualifier is active; wholly unowned species never get a sub-line.
     const formsMissing = missingFormsByNum.get(s.pokedex_number);
     const formsMissingHtml = formsMissing && formsMissing.length
       ? `<div class="dex-missing-forms">Missing forms: ${esc(formsMissing.join(', '))}</div>`
