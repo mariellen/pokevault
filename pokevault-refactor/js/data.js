@@ -15,8 +15,14 @@
 // (VALID_EVOLUTIONS, family keys, BEST_MOVES, base stats). analyse() runs every CSV row through
 // normaliseRowSpeciesNames() before doing anything else; data tables use the straight spelling.
 const SPECIES_APOSTROPHES_RE = /[\u2018\u2019\u201B\u02BC\u0060\u00B4\u2032]/g;
+// #176: Pokégenie misspellings, mapped to the real species name so VALID_EVOLUTIONS, nicks and GO
+// search words use the name the game uses. Pokégenie exports Bramblin's evolution as
+// 'Bramleghast' (export 402, every Bramblin row); the species is Brambleghast.
+const SPECIES_NAME_ALIASES = { 'Bramleghast': 'Brambleghast' };
 function normSpeciesName(name) {
-  return typeof name === 'string' ? name.replace(SPECIES_APOSTROPHES_RE, "'") : name;
+  if (typeof name !== 'string') return name;
+  const n = name.replace(SPECIES_APOSTROPHES_RE, "'");
+  return Object.prototype.hasOwnProperty.call(SPECIES_NAME_ALIASES, n) ? SPECIES_NAME_ALIASES[n] : n;
 }
 const SPECIES_NAME_COLUMNS = ['Name', 'Name (G)', 'Name (U)', 'Name (L)'];
 // Returns the row itself when nothing changes (the common case), otherwise a shallow copy —
@@ -425,8 +431,11 @@ function isFinalStageForm(p) {
 }
 
 // ═══════════════════════════════════════════════
-// VALID EVOLUTIONS — hardcoded from Pokégenie data
-// Used to validate evolution targets and reject scan errors
+// VALID EVOLUTIONS — the allow-list for Pokégenie's evolution targets (#176)
+// Used to validate evolution targets and reject scan errors. A pre-evolution lists EVERY later
+// stage ('Gible':['Gabite','Garchomp']), and every middle stage has its own entry. A species with
+// no entry gets all its Name (G/U/L) targets dropped, so a missing entry is a bug — see RULES.md
+// "Evolution table" and tests/valid-evolutions-completeness.test.js (checked against PokéAPI).
 // ═══════════════════════════════════════════════
 const VALID_EVOLUTIONS = {
   'Abra':['Kadabra','Alakazam'],'Aipom':['Ambipom'],'Amaura':['Aurorus'],
@@ -626,6 +635,33 @@ const VALID_EVOLUTIONS = {
   'Yamper':['Boltund'],'Yanma':['Yanmega'],'Yungoos':['Gumshoos'],
   'Zigzagoon':['Linoone','Obstagoon'],'Zorua':['Zoroark'],
   'Zubat':['Golbat','Crobat'],'Zweilous':['Hydreigon'],
+  // #176: mid-stage and newer species found missing by the PokéAPI audit. Without an entry,
+  // validateEvo() dropped Pokégenie's target (Gabite Name(U)=Garchomp → no evolvedNameU), so the
+  // nick, the evo-target slot pool and terminalEvo all treated the Pokémon as a final stage.
+  // tests/valid-evolutions-completeness.test.js now checks every GO species against PokéAPI.
+  'Arctibax':['Baxcalibur'],'Arrokuda':['Barraskewda'],'Bramblin':['Brambleghast'],
+  'Budew':['Roselia','Roserade'],'Capsakid':['Scovillain'],'Carkol':['Coalossal'],
+  'Chewtle':['Drednaw'],'Combusken':['Blaziken'],'Cosmog':['Cosmoem','Solgaleo','Lunala'],
+  'Cufant':['Copperajah'],'Dipplin':['Hydrapple'],'Doublade':['Aegislash'],
+  'Drakloak':['Dragapult'],'Duosion':['Reuniclus'],'Duraludon':['Archaludon'],
+  'Finizen':['Palafin'],'Fletchinder':['Talonflame'],'Flittle':['Espathra'],
+  'Floragato':['Meowscarada'],'Gabite':['Garchomp'],'Graveler':['Golem'],
+  'Hakamo-o':['Kommo-o'],'Hattrem':['Hatterene'],'Krokorok':['Krookodile'],
+  'Lairon':['Aggron'],'Machoke':['Machamp'],'Marshtomp':['Swampert'],
+  'Maschiff':['Mabosstiff'],'Metang':['Metagross'],'Milcery':['Alcremie'],
+  'Morgrem':['Grimmsnarl'],'Mudbray':['Mudsdale'],'Naclstack':['Garganacl'],
+  'Nidorina':['Nidoqueen'],'Poipole':['Naganadel'],'Poliwhirl':['Poliwrath','Politoed'],
+  'Poltchageist':['Sinistcha'],'Prinplup':['Empoleon'],'Pupitar':['Tyranitar'],
+  'Quilava':['Typhlosion'],'Quilladin':['Chesnaught'],'Rellor':['Rabsca'],
+  'Silicobra':['Sandaconda'],'Tinkatuff':['Tinkaton'],'Type: Null':['Silvally'],
+  'Vibrava':['Flygon'],
+  // Empty entry = "never evolves in GO": Pokégenie sometimes names a target for these anyway (a
+  // target from a different species — export 402: Genesect Name(G/U)=Shelgon/Salamence, Normal
+  // Basculin Name(G/U/L)=Golisopod). The target is still dropped, but as a known non-evolver
+  // rather than a missing entry. Only White-Striped (Hisui) Basculin evolves — see 'Basculin|Hisui'.
+  'Basculin':[],'Genesect':[],
+  // Not added on purpose: Mr. Rime under 'Mime Jr.' (Mime Jr. becomes Kanto Mr. Mime; only a
+  // Galarian Mr. Mime becomes Mr. Rime). Listed as a GO exception in the completeness test.
   // ── Regional-form evolution entries (Finding B2 — broad scope) ──────────────
   // Keys: 'Name|Form', values: form-qualified evo targets where both pre-evo and evo
   // are regionally distinct. Entries where the evo is a unique species (Sirfetch'd,

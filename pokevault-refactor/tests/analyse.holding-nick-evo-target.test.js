@@ -73,8 +73,8 @@ describe('#174 — best_overall / shadow / purified holding nick uses the evolut
   });
 
   it("Pokégenie's target wins over terminalEvoFor: Cyndaquil with Name (U)=Typhlosion → TyphlosioⓇ93", () => {
-    // terminalEvo('Cyndaquil') returns Cyndaquil (VALID_EVOLUTIONS has no Quilava entry), so
-    // only Pokégenie's target can name this one. Name (G)=Quilava is ignored (U first).
+    // Pokégenie's Name (U) names it, not terminalEvo (which, since #176 completed the Quilava
+    // entry, would also give Typhlosion). Name (G)=Quilava is ignored (U first).
     const o = { name: 'Cyndaquil', num: 155, cp: 632, a: 13, d: 15, s: 14,
       extra: { 'Rank % (G)': '48.55', 'Name (G)': 'Quilava', 'Rank % (U)': '65.84', 'Name (U)': 'Typhlosion', 'Form (U)': 'Normal' } };
     expect(holdingNick(o, ['best_overall'])).toBe('TyphlosioⓇ93');

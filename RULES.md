@@ -535,8 +535,9 @@ keeper **without** a completeness set — Pikachu has 100+ costumes, so no "miss
   Squirtle `BlastoiseⓇ98`, Dratini `DragoniteⒽ`.
 - Target = Pokégenie's `Name (U)`, else `Name (G)` (same as the Master slot), form qualifier
   stripped (`Ninetales|Alola` → `Ninetales`). Only when both are empty: `terminalEvoFor(p)`.
-  Pokégenie comes first because `terminalEvo` returns the species itself for lines whose
-  `VALID_EVOLUTIONS` chain is incomplete (Cyndaquil, Larvitar, Piplup, Torchic…).
+  Pokégenie comes first because it picks the evolution for this Pokémon's IVs; `terminalEvo`
+  returns the species itself for a branching line. (Before #176 it also did so for incomplete
+  chains such as Cyndaquil and Larvitar; the table is now complete — §8.)
 - Unchanged: already-final species (`RaichuⓇ98`), branching families with no Pokégenie target
   (Eevee — `terminalEvo` is ambiguous), #172 final-stage forms (Clone Pikachu stays `PikachuⓇ…`),
   G/U/L/M/Dmax/Gmax nicks, per-form collection keepers, shiny nicks, `luckyNonWinner` /
@@ -544,9 +545,9 @@ keeper **without** a completeness set — Pikachu has 100+ costumes, so no "miss
   changes). Nicks only: no decision, star, slot or reason changes.
 - The 12-character limit truncates long targets as before (`fitName`): `TyrantruⓇ98*`,
   `TyphlosioⓇ93`, `ChesnaughⓇ98`. The limit is not changed.
-- Mid-stage/newer species with no `VALID_EVOLUTIONS` entry (Gabite, Pupitar, Quilava, …) lose
-  Pokégenie's target in `validateEvo`, so they keep their own name until the table is filled
-  (separate issue).
+- Mid-stage/newer species (Gabite, Pupitar, Quilava, …) used to lose Pokégenie's target in
+  `validateEvo` for lack of a `VALID_EVOLUTIONS` entry and keep their own name. Fixed in #176
+  (v3.5.108): they now get the evolved name (`GarchompⓊ…`).
 - Rollout: the export has no record of the nick set in GO, so a changed suggestion on an
   already-favourited (gold) Pokémon is not highlighted; old in-game nicks like `TyruntⓇ98*` stay
   until renamed by hand.
@@ -1027,6 +1028,41 @@ spelling (`'Farfetch\'d'` and `'Farfetch\'d|Galar'` both → `'Sirfetch\'d'`).
 - Consequence: a `Sirfetch’d` row is displayed and nicked as `Sirfetch'd` (straight), matching the
   Galarian Farfetch'd keepers that now nick as `Sirfetch'Ⓖ…`/`Sirfetch'Ⓤ…` (12-char limit).
 - Only Galarian Farfetch'd evolves in GO; Kanto Farfetch'd with no Pokégenie target is unchanged.
+- Misspellings (#176): `SPECIES_NAME_ALIASES` in data.js maps a Pokégenie misspelling to the real
+  species name inside the same helper. Seeded with `Bramleghast` → `Brambleghast` (Pokégenie's name
+  for Bramblin's evolution in every export-402 Bramblin row), so the target validates and the nick and
+  GO search word use the game's spelling.
+
+### Evolution table = the allow-list for Pokégenie's targets (#176, v3.5.108)
+`VALID_EVOLUTIONS` (data.js) decides which `Name (G/U/L)` targets `validateEvo` accepts. A target
+not in the species' entry is dropped (scan error, or a target from a different species). A species
+with **no entry at all** has **every** target dropped, so it behaves as a final stage: own name in
+every nick, wrong evo-target slot pool (pools are keyed by target — `slotEvoTarget`), `terminalEvo`
+returns itself, and it is not a pre-evolution for the `best_overall` suppression (§3). Before #176
+46 species had no entry (Gabite, Pupitar, Graveler, Machoke, Metang, Poliwhirl, Budew, Cosmog…);
+export 402 had 321 dropped targets.
+- **Format:** a pre-evolution lists **every** later stage, all branches:
+  `'Gible':['Gabite','Garchomp']`, `'Poliwag':['Poliwhirl','Poliwrath','Politoed']`. Every middle
+  stage has its own entry (`'Gabite':['Garchomp']`). Regional lines use `'Name|Form'` keys with
+  form-qualified targets (`'Geodude|Alola':['Graveler|Alola','Golem|Alola']`).
+- **Empty entry** (`'Genesect':[]`, `'Basculin':[]`) = never evolves in GO, but Pokégenie sometimes
+  names a target anyway (export 402: Genesect → Shelgon/Salamence, Normal Basculin → Golisopod). The
+  target is still dropped, logged as "not in it" rather than as a missing entry. White-Striped
+  Basculin evolves via `'Basculin|Hisui':['Basculegion']`.
+- **GO exceptions** to PokéAPI's chains: `'Mime Jr.'` lists only Mr. Mime (Mime Jr. becomes Kanto
+  Mr. Mime; only a Galarian Mr. Mime becomes Mr. Rime).
+- **Completeness test** (`tests/valid-evolutions-completeness.test.js`): every species in
+  `tests/pokeapi-evolutions.json` must have an entry (base or regional) listing every later stage,
+  with a final stage last; no entry may list a target outside the real line. The JSON is PokéAPI's
+  `evolves_from_species_id`, limited to species in `GO_BASE_STATS_BY_DEX`.
+- **Adding a species:** when pvpoke's gamemaster gains species (`scripts/fetch-go-base-stats.js`),
+  re-run `node scripts/build-evolution-reference.js` and add every family the completeness test lists
+  as missing, in the format above. A non-evolver that Pokégenie gives a bogus target gets an empty
+  entry; a GO-only difference goes in the test's `GO_EXCEPTIONS` with the reason.
+- **A missing entry is loud:** `analyse()` logs **one** `[validateEvo] no VALID_EVOLUTIONS entry`
+  console warning per species (not per row) and returns
+  `result.diagnostics.missingEvolutionEntries` = `[{species, dropped}]`. The app has no diagnostics
+  panel or footer, so nothing is shown in the UI yet. The drop itself is unchanged.
 
 Implemented in `buildFamilyMap()`. Union-find on Pokémon Numbers with majority-vote evo-link
 detection (>40% threshold) so noisy data can't create spurious merges.

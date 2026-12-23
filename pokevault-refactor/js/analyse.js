@@ -911,6 +911,10 @@ function analyse(rows) {
   const getFamKey = buildFamilyMap(rows);
   // Evo targets that are standalone families — not valid evo paths for slot assignment
   const STANDALONE_SPECIES = new Set(['Kleavor', 'Weezing|Galar']);
+  // #176: species with NO VALID_EVOLUTIONS entry whose Pokégenie targets were dropped this run,
+  // species → number of dropped targets. One console warning per species (not per row), and the
+  // list is returned as result.diagnostics.missingEvolutionEntries so a missing entry is visible.
+  const missingEvoEntries = new Map();
 
   // Parse all rows
   const parsed = rows.map(r => {
@@ -941,7 +945,11 @@ function analyse(rows) {
       // member into the wrong byEvoStage pool with no trace. Purely additive — behavior
       // (return '') is unchanged; this only makes the drop observable.
       if (!validEvos) {
-        console.warn('[validateEvo] no VALID_EVOLUTIONS entry for "' + r['Name'] + '" — dropped target "' + name + '"');
+        // #176: still dropped (unchanged), but warned once per species and counted.
+        if (!missingEvoEntries.has(r['Name'])) {
+          console.warn('[validateEvo] no VALID_EVOLUTIONS entry for "' + r['Name'] + '" — dropping its evolution targets (first: "' + name + '"). Add the species to VALID_EVOLUTIONS in data.js.');
+        }
+        missingEvoEntries.set(r['Name'], (missingEvoEntries.get(r['Name']) || 0) + 1);
         return '';
       }
       // Support form-qualified evo targets ('Arcanine|Hisui'): match by base species name
@@ -2448,7 +2456,13 @@ function analyse(rows) {
     };
   }).sort((a,b)=>a.primaryName.localeCompare(b.primaryName));
 
-  return {pokemon:parsed, families:famList};
+  return {
+    pokemon:parsed, families:famList,
+    // #176: species whose evolution targets were dropped for lack of a VALID_EVOLUTIONS entry.
+    diagnostics: {
+      missingEvolutionEntries: [...missingEvoEntries].map(([species, dropped]) => ({ species, dropped })),
+    },
+  };
 }
 
 // ═══════════════════════════════════════════════
