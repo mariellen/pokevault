@@ -248,7 +248,33 @@ const FORM_DROPDOWNS = {
   // no FORM_SEARCH entry (in a GO search '!' means NOT, so a letter must never go into one).
   // Tracked as a full set via COLLECTION_SETS.Unown below.
   Unown: ['Unknown','A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','!','?'],
+  // #194 — Genesect drives. Pokégenie's Form column is unreliable (most drives export as Normal),
+  // so the drive is self-tagged. 'None' = no drive, and here it IS a collection form (the fifth
+  // slot of COLLECTION_SETS.Genesect, see collectionCountsNone). In game the drive is the colour of
+  // the block on top of its head: Chill lavender, Burn crimson, Douse blue, Shock gold, none orange.
+  // Decorative: no nick prefix (#55) and no FORM_SEARCH entry (GO search can't find a drive).
+  Genesect: ['Unknown','None','Burn','Chill','Douse','Shock'],
 };
+
+// #194: Pokégenie `Form` values that count as the self-tag when no manual tag is set (a manual
+// tag, 'Unknown' included, always wins). Genesect: Pokégenie sometimes exports Burn/Chill/Douse/
+// Shock correctly, but most drives come through as Normal, which is never treated as a tag.
+const POKEGENIE_FORM_TAGS = {
+  Genesect: ['Burn', 'Chill', 'Douse', 'Shock'],
+};
+// Also clears the same values from the league evo-target forms (Form (G/U/L)): a drive doesn't
+// change a Genesect's stats, so a Burn-exported Genesect must compete in the same league pools as
+// the Normal ones, not in a 'Genesect|Burn' pool of its own.
+function applyPokegenieFormTag(p) {
+  const list = p && POKEGENIE_FORM_TAGS[p.name];
+  if (!list) return;
+  ['evolvedFormG', 'evolvedFormU', 'evolvedFormL'].forEach(f => { if (list.includes(p[f])) p[f] = ''; });
+  if (p.specialForm || p.vivillonPattern) return;
+  if (list.includes(p.form)) {
+    p.specialForm = p.form;
+    p.specialFormFromExport = true;
+  }
+}
 
 // #64: legacy form-string aliases. Before v3.5.64 the Poké Ball Vivillon pattern was stored
 // inconsistently ('Poke Ball' / 'Pokéball'); applied on the override READ path so an
@@ -341,10 +367,19 @@ const SPECIES_FORMS = {
 // needed to resolve a blank/'Normal' Pokégenie form against SPECIES_FORMS (see #1 in the #155 brief).
 function getFormKey(p, speciesName) {
   const tagged = normalizeFormString(p.specialForm || p.vivillonPattern);
+  // #194: 'None' is a real form only for a set that lists it (Genesect: no drive).
+  if (tagged === 'None' && collectionCountsNone(speciesName)) return 'None';
   if (tagged && tagged !== 'Unknown' && tagged !== 'None') return tagged;
   const raw = p.form || '';
   if (raw && raw !== 'Normal') return raw;
   return (SPECIES_FORMS[speciesName] || []).includes('Normal') ? 'Normal' : '';
+}
+
+// #194: true when COLLECTION_SETS[speciesName] lists 'None' as one of its forms (Genesect's
+// no-drive slot). Everywhere else 'None' means "confirmed plain, no form" and is never a form.
+function collectionCountsNone(speciesName) {
+  const set = typeof COLLECTION_SETS !== 'undefined' && COLLECTION_SETS[speciesName];
+  return !!(set && set.forms.includes('None'));
 }
 
 // Forms tracked for `speciesName` (COLLECTION_SETS ∪ SPECIES_FORMS) that no member of
@@ -358,7 +393,8 @@ function getMissingForms(speciesName, members, predicate = () => true) {
   members.forEach(p => {
     if (!predicate(p)) return;
     const key = getFormKey(p, speciesName);
-    if (key && key !== 'Unknown' && key !== 'None') satisfied.add(key);
+    // getFormKey only returns 'None' for a set that lists it (#194 Genesect no-drive slot).
+    if (key && key !== 'Unknown') satisfied.add(key);
   });
   return allForms.filter(f => !satisfied.has(f));
 }
@@ -726,4 +762,9 @@ const COLLECTION_SETS = {
   // Unown go to review until their letter is set (isUntaggedCollectionSpecies).
   'Unown':      { forms: ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','!','?'],
                   target: 28, label: 'Unown letters' },
+  // #194 — best IV% of each drive kept; 'None' (no drive) is a real slot here. Untagged Genesect go
+  // to review until the drive is set. keepMaster: Genesect is a real Master League / raid Pokémon,
+  // so unlike the cosmetic sets its IV-based Master slot is NOT stripped (the overall best keeps
+  // GenesectⓂ{IV%}); the best of each other drive is a GenesectⓇ{IV%} collection keeper.
+  'Genesect':   { forms: ['None','Burn','Chill','Douse','Shock'], target: 5, label: 'Genesect drives', keepMaster: true },
 };
