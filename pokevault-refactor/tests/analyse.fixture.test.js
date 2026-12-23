@@ -1561,11 +1561,11 @@ describe('Group 27e — Dmax hundo Entei: hundo indicator in nick', () => {
 // #134/#95/#36: best-ranked candidate wins the slot regardless of cost. Skwovet CP:750
 // (98.58% UL, expensive dustU=350k) now beats Greedent CP:1438 (92.09% UL, affordable
 // dustU=250k) — the old affordable-first gate used to hand the slot to the lower-ranked
-// but cheaper candidate. Greedent CP:1438 surfaces as the affordable alternative instead
-// (U_affordable, cyan). GL is still won by Skwovet CP:496 (100%, affordable, dustG=0).
+// but cheaper candidate. Greedent CP:1438 used to surface as the affordable alternative
+// (U_affordable, cyan); since #122 a backup needs a near-tie (≤1 rounded point), so it doesn't. GL is still won by Skwovet CP:496 (100%, affordable, dustG=0).
 // Behaviour changed intentionally by the #134 affordability-gate fix (2026-09-10).
 
-describe('Group 29 — Skwovet CP:750 wins UL (best rank wins); Greedent CP:1438 surfaces as affordable alternative', () => {
+describe('Group 29 — Skwovet CP:750 wins UL (best rank wins); Greedent CP:1438 is no backup (#122)', () => {
   it('Skwovet CP:750 (98.58% UL, expensive dustU) → wins UL slot', () => {
     const p = find('Skwovet', 750);
     expect(p).toBeDefined();
@@ -1579,16 +1579,18 @@ describe('Group 29 — Skwovet CP:750 wins UL (best rank wins); Greedent CP:1438
     expect(p.starType).toBe('blue');
   });
 
-  it('Greedent CP:1438 (92.09% UL, affordable) → does NOT hold plain UL slot, holds U_affordable instead', () => {
+  // #122: a backup is kept only for a near-tie (rounded rank within 1 point of the winner).
+  // Skwovet CP:750 rounds to 99, Greedent CP:1438 to 92 — a clear winner, so no backup.
+  it('Greedent CP:1438 (92.09% UL, affordable) → holds neither U nor U_affordable (#122: 7-point gap, no backup)', () => {
     const p = find('Greedent', 1438);
     expect(p.slots).not.toContain('U');
-    expect(p.slots).toContain('U_affordable');
+    expect(p.slots).not.toContain('U_affordable');
   });
 
-  it('Greedent CP:1438 → isAffordableWinner=true, cyan star', () => {
+  it('Greedent CP:1438 → not an affordable winner, no cyan star (#122)', () => {
     const p = find('Greedent', 1438);
-    expect(p.isAffordableWinner).toBe(true);
-    expect(p.starType).toBe('cyan');
+    expect(p.isAffordableWinner).toBeFalsy();
+    expect(p.starType).not.toBe('cyan');
   });
 
   it('Skwovet CP:750 does NOT hold GL — CP:496 (100%) wins it', () => {

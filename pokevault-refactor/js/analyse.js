@@ -1428,8 +1428,15 @@ function analyse(rows) {
           if (eDustCheck > lgAffordable && isConfirmed) {
             best2.isExpensiveWinner = true;
             best2.expensiveForLeague = lg;
+            // #122: a backup only makes sense for a NEAR-TIE. Its rounded rank must be within
+            // RULES.affordableBackupMaxRankGap (1) of the winner's rounded rank — a clear winner
+            // (e.g. 97% vs 92%) gets no backup. A winner that is already powered up has ~0 dust
+            // left, so it never reaches this expensive-winner path and never generates a backup.
+            const maxGap = RULES.affordableBackupMaxRankGap ?? 1;
+            const winnerRounded = Math.round(bestRank2);
             const affordableWinner = eligible.slice(1).find(p =>
               effectiveDust(p) <= lgAffordable && (p[rankField]||0) >= RULES.keepThreshold
+              && Math.round(p[rankField]||0) >= winnerRounded - maxGap
             );
             if (affordableWinner) {
               if (!affordableWinner.slots.includes(lg+'_affordable')) affordableWinner.slots.push(lg+'_affordable');
@@ -1745,6 +1752,14 @@ function analyse(rows) {
         preEvoName !== finalName &&
         typeof VALID_EVOLUTIONS !== 'undefined' &&
         (VALID_EVOLUTIONS[preEvoName] || []).includes(finalName);
+      // #122: the keeper's Master ROLE is the species it will be in Master — its Master evo target,
+      // not its current name. A hundo Treecko holding Best Master is a Sceptile keeper, so a caught
+      // Grovyle (an ancestor of Sceptile) or a caught lower-IV Sceptile that lost the same Master
+      // pool is redundant. Before #122 this compared against masterKeeper.name ('Treecko'), so a
+      // caught Grovyle slipped through as "Best in family" SceptileⓇ67.
+      const masterKeeperTarget = masterKeeper
+        ? (slotEvoTarget(masterKeeper, 'M') || masterKeeper.name).split('|')[0]
+        : '';
       const bestOverallBySpecies = {};
       members.filter(p => {
         if (p.isDynamax || p.isGigantamax) return false;
@@ -1759,6 +1774,17 @@ function analyse(rows) {
         // #46: this candidate is a pre-evolution stage of the family's confirmed Master
         // keeper — redundant, the keeper already represents this line at Master.
         if (masterKeeper && isEvoAncestor(p.name, masterKeeper.name)) return false;
+        // #122: same check against the keeper's Master target (pre-evo keepers), plus a caught
+        // member of that target species that is not the keeper — they competed in the same Master
+        // pool and lost. masterDemoted members keep the existing exemption (same as the
+        // speciesWithConfirmedKeeper rule above). Conservative scope: only when the candidate's IV
+        // is not above the keeper's, so a higher-IV non-Lucky that lost Master only to the Lucky
+        // margin keeps its best_overall as before (open question on #122).
+        if (masterKeeper && p !== masterKeeper && masterKeeperTarget
+            && (p.ivAvg||0) <= (masterKeeper.ivAvg||0)) {
+          if (isEvoAncestor(p.name, masterKeeperTarget)) return false;
+          if (p.name === masterKeeperTarget && !p.masterDemoted) return false;
+        }
         return true;
       }).forEach(p => {
         const k = p.name;

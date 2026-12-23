@@ -47,13 +47,14 @@ const AFFORDABLE = 150000;
 
 // ─── Test 1 — Noibat shape: expensive best + affordable qualifier ────────────
 // Best-ranked candidate (99%, dust > affordable) wins with blue; the affordable
-// qualifier (91%, dust <= affordable) surfaces alongside with cyan, not a stolen slot.
+// qualifier (98%, dust <= affordable, a near-tie per #122) surfaces alongside with cyan,
+// not a stolen slot.
 describe('Fix 1 Test 1 — expensive winner + affordable alternative (Noibat shape)', () => {
   let res;
   beforeAll(() => {
     res = run('Noibat', 9101, [
       { idx: 1, cp: 174, rg: 99, dg: 400000 },   // expensive, higher rank — should win
-      { idx: 2, cp: 422, rg: 91, dg: 50000 },    // affordable, lower rank — should NOT win
+      { idx: 2, cp: 422, rg: 98, dg: 50000 },    // affordable, lower rank (near-tie, #122) — should NOT win
     ]);
   });
   it('expensive 99% candidate wins the slot', () => {
@@ -66,7 +67,7 @@ describe('Fix 1 Test 1 — expensive winner + affordable alternative (Noibat sha
     expect(p.isExpensiveWinner).toBe(true);
     expect(p.starType).toBe('blue');
   });
-  it('affordable 91% candidate does NOT steal the slot, gets G_affordable instead', () => {
+  it('affordable 98% candidate does NOT steal the slot, gets G_affordable instead', () => {
     const p = find(res, 'Noibat', 422);
     expect(p.slots).not.toContain('G');
     expect(p.slots).toContain('G_affordable');
@@ -90,14 +91,15 @@ describe('Fix 1 Test 2 — pool of 8 does not collapse to 1 (Chespin/Great shape
     for (let i = 0; i < 7; i++) {
       specs.push({ idx: i + 1, cp: 400 + i, rg: 90 + i, dg: 300000 });
     }
-    // 1 affordable candidate at exactly 90% — the only one that would have "qualified"
-    // under the old affordable-only filter.
-    specs.push({ idx: 8, cp: 488, rg: 90, dg: 20000 });
+    // 1 affordable candidate — the only one that would have "qualified" under the old
+    // affordable-only filter.
+    // #122: rank 97 (within 1 point of the 98% winner) so it still qualifies as the backup.
+    specs.push({ idx: 8, cp: 488, rg: 97, dg: 20000 });
     // The true best: highest rank (97.7%), also expensive — must win despite cost.
     specs.push({ idx: 9, cp: 710, rg: 98, dg: 350000 });
     res = run('Chespin', 9102, specs);
   });
-  it('the true best-ranked candidate (98%) wins, not the sole affordable one (90%)', () => {
+  it('the true best-ranked candidate (98%) wins, not the sole affordable one (97%)', () => {
     const winner = find(res, 'Chespin', 710);
     expect(winner.slots).toContain('G');
     expect(winner.isExpensiveWinner).toBe(true);
