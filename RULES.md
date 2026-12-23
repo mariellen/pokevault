@@ -1264,7 +1264,8 @@ become `_idx0` etc. Diagnostic logging added in `applyOverridesToPokemon()`; ful
 - **🔍 Me** copies the GO search string for this form only (with `!variant` exclusions).
 - **🔍 + Fam** copies all family species names comma-joined for Pokégenie, as `goSpeciesToken`
   tokens (e.g. `geodude,graveler,golem`; `farfetchd,sirfetchd&galar`) — built by
-  `buildFamilyNamesSearchStr()` (app.js), shared with the Cull modal's 🔍 Fam.
+  `buildFamilyNamesSearchStr()` (app.js), shared with the Cull modal's 🔍 Fam. Form-keyed families add
+  their form term (`indeedee&female`, `tauros&water`; #193, see below).
 - **🔍⭐** (June 2026, F1) copies a GO-compatible `species&cpNNN,...` bulk search for ALL
   recommended keepers in the family (gold + green stars = `decision==='keep' && suggestStar`).
   Paste into GO → select all → bulk-star in Pokégenie. Hidden when the family has no keepers.
@@ -1275,6 +1276,42 @@ become `_idx0` etc. Diagnostic logging added in `applyOverridesToPokemon()`; ful
     `Farfetch'd`→`farfetchd`), fold `é`→`e` (`Flabébé`→`flabebe`). Identical name+cp pairs de-duped.
     Curly apostrophes (`Sirfetch’d`→`sirfetchd`) are stripped too, and a `Name|Form` evo target keeps
     only the species (`Arcanine|Hisui`→`arcanine`). `Nidoran♂`/`Nidoran♀` keep the symbol.
+
+### Form tags and form-keyed family searches (#193, v3.5.112)
+**Form tag.** `familyFormLabel(fam, allFams)` (app.js) gives the small cyan tag beside a family name,
+in the main list header and on every Cull modal row (`Geodude · Alola`). One helper, so the two can't
+disagree; `familyFormTagHTML` escapes it.
+- A family with exactly one non-Normal form shows that form, in Pokégenie's spelling (`Alola`,
+  `Pa'u`), as the main list always has.
+- When the same `primaryName` heads more than one of the user's families (Geodude Normal + Alola,
+  Tauros Normal + Aqua/Blaze/Combat, Frillish ♂ + ♀), every one is tagged, the Normal one included:
+  `Normal`, or `Male`/`Female` for a gender-split family. Counted over the whole collection, so a pair
+  reads as a pair in the Cull modal even when only one row is listed.
+- Otherwise (one Normal family, or several forms mixed in one family) no tag.
+
+**One form→term map.** `FORM_TO_GO_SEARCH` (app.js) is the single form→GO-term map for 🔍 Me
+(`buildGoSearchStr`), `buildFamilySearchStr` and the family strings. Type words stand in for forms of a
+different type (as Wormadam Plant→`grass` always did). Checked in GO by Mariellen on 24 Dec 2026:
+- Tauros: Aqua→`water`, Blaze→`fire`, Combat→`fighting&!fire&!water` (Combat is pure Fighting).
+  The Normal Tauros gets `&!paldea` (`FORM_REGION` files the three breeds under Paldea).
+- Oricorio: Baile→`fire`, Pom-Pom→`electric`, Pa'u→`psychic`, Sensu→`ghost`.
+- Not in the map (label only, not confirmed in GO): Castform Sunny/Rainy/Snowy, Primal Groudon,
+  Genesect drives (a Genesect's own type never changes; see #194).
+
+**🔍 + Fam / Cull 🔍 Fam** (`buildFamilyNamesSearchStr(allNames, famForm, famGender)`, called through
+`familyNamesSearchStr(fam)` by both the main list and the Cull modal; `familyAllNames(fam)` gives the
+names, so the two strings are always identical):
+1. Regional family → `&<region>` (unchanged).
+2. Family keyed by a form with a term → `&<term>`: `indeedee&female`, `oinkologne&male`,
+   `espurr,meowstic&female`, `tauros&fighting&!fire&!water`, `oricorio&psychic`. Gender terms always;
+   any other term only when the family string has one species, because GO's `,` binds before `&`
+   (`burmy,wormadam&grass` would drop every Burmy, which is pure Bug).
+3. Gender-split family (`GENDER_SPLIT_SPECIES`, key ends `|♂`/`|♀`) → `&male` / `&female`.
+4. Otherwise `&!<region>` for each regional form or breed the user owns of these species (unchanged,
+   plus `!paldea` for Paldean Tauros).
+A form with no GO term (Therian/Incarnate, Origin, Midday, Castform…) changes nothing in the string.
+When the string still matches another of the user's families of the same species in a different form,
+`familySearchAlsoMatchesOtherForms` adds "(also matches other forms)" to the button's tooltip.
 
 ### All GO search strings go through `goSpeciesToken` (#175, v3.5.101)
 Every string a 🔍 copies is built from `goSpeciesToken(name)`, never the raw species name: the main-list

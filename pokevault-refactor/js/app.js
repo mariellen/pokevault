@@ -349,18 +349,40 @@ function showHidden(cardId){
 // ═══════════════════════════════════════════════
 // RENDER FAMILY
 // ═══════════════════════════════════════════════
+// #193: one GO-search term per Pokégenie Form, shared by every search builder (row 🔍, 🔍 Me,
+// 🔍 + Fam, Cull 🔍 Fam) so they can't drift. Type words stand in for forms whose type differs
+// from the other forms of the species (same idea as Wormadam Plant→grass). The Tauros and
+// Oricorio type words were checked in GO by Mariellen on 24 Dec 2026. Castform, Genesect and
+// Primal Groudon are deliberately NOT here (not confirmed in GO): they get a label only.
+const FORM_TO_GO_SEARCH={
+  'Alola':'alola','Galar':'galar','Hisui':'hisui','Paldea':'paldea',
+  'Male':'male','Female':'female',
+  'Attack':'attack','Defense':'defense','Speed':'speed',
+  'Plant':'grass','Sandy':'ground','Trash':'steel',
+  'Midnight':'midnight','Dusk':'dusk','Hero':'hero',
+  'Aria':'aria','Land':'land','Sky':'sky','Roaming':'roaming',
+  // Paldean Tauros breeds: Combat is pure Fighting, so it has to rule out the other two breeds.
+  'Aqua':'water','Blaze':'fire','Combat':'fighting&!fire&!water',
+  // Oricorio styles
+  'Baile':'fire','Pom-Pom':'electric',"Pa'u":'psychic','Sensu':'ghost',
+};
+const REGIONAL_FORM_TAGS=['Alola','Galar','Hisui','Paldea'];
+// #193: breeds Pokégenie names by breed although GO files them under a region (Paldean Tauros),
+// so the Normal family can rule them out with '!paldea'.
+const FORM_REGION={'Aqua':'Paldea','Blaze':'Paldea','Combat':'Paldea'};
+function formRegion(form){
+  return REGIONAL_FORM_TAGS.includes(form)?form:(FORM_REGION[form]||'');
+}
+// Terms that hold for every species of a family (gender carries through evolution). Any other
+// term (a type word, a forme word) only describes one species, so the family string uses it only
+// when the family has a single species — 'burmy,wormadam&grass' would drop every Burmy.
+const FAMILY_WIDE_FORM_TERMS=new Set(['male','female']);
+
 function buildGoSearchStr(primaryName, members) {
   const famGenders=[...new Set(members.map(p=>p.gender).filter(Boolean))];
   const famForms=[...new Set(members.map(p=>p.form).filter(Boolean))];
   const famFormOverride=members.find(p=>p.vivillonPattern&&p.vivillonPattern!=='Unknown');
-  const formToGoSearch={
-    'Alola':'alola','Galar':'galar','Hisui':'hisui','Paldea':'paldea',
-    'Male':'male','Female':'female',
-    'Attack':'attack','Defense':'defense','Speed':'speed',
-    'Plant':'grass','Sandy':'ground','Trash':'steel',
-    'Midnight':'midnight','Dusk':'dusk','Hero':'hero',
-    'Aria':'aria','Land':'land','Sky':'sky','Roaming':'roaming',
-  };
+  const formToGoSearch=FORM_TO_GO_SEARCH;
   const parts=[goSpeciesToken(primaryName)]; // #175: never the raw name
   if(famGenders.length===1) parts.push(famGenders[0]==='♂'?'male':'female');
   if(famFormOverride&&FORM_SEARCH&&FORM_SEARCH[famFormOverride.vivillonPattern]){
@@ -369,7 +391,7 @@ function buildGoSearchStr(primaryName, members) {
     const form=famForms[0]||'Normal';
     if(form==='Normal'||form===''){
       const knownVariants=['alola','galar','hisui','paldea'];
-      knownVariants.filter(v=>allPokemon.some(p=>p.name===primaryName&&(formToGoSearch[p.form]||'')===v))
+      knownVariants.filter(v=>allPokemon.some(p=>p.name===primaryName&&formRegion(p.form).toLowerCase()===v))
         .forEach(v=>parts.push('!'+v));
     } else {
       const mapped=formToGoSearch[form];
@@ -380,14 +402,7 @@ function buildGoSearchStr(primaryName, members) {
 }
 
 function buildFamilySearchStr(members) {
-  const formToGoSearch={
-    'Alola':'alola','Galar':'galar','Hisui':'hisui','Paldea':'paldea',
-    'Male':'male','Female':'female',
-    'Attack':'attack','Defense':'defense','Speed':'speed',
-    'Plant':'grass','Sandy':'ground','Trash':'steel',
-    'Midnight':'midnight','Dusk':'dusk','Hero':'hero',
-    'Aria':'aria','Land':'land','Sky':'sky','Roaming':'roaming',
-  };
+  const formToGoSearch=FORM_TO_GO_SEARCH;
   const seen=new Set();
   const parts=[];
   members.forEach(p=>{
@@ -414,16 +429,98 @@ function buildFamilySearchStr(members) {
 }
 
 // #175: 🔍 + Fam / cull-modal family string — every family species name (owned + evo targets
-// + DB family), comma-joined as goSpeciesToken tokens, then the regional form filter:
-// a regional family gets '&<form>', otherwise '&!<form>' for each regional form the user
-// owns of any of these species. Raw names (Farfetch'd, Mr. Mime, Tapu Koko) never appear.
-function buildFamilyNamesSearchStr(allNames, regionalForm){
-  const REGIONAL_TAGS=['Alola','Galar','Hisui','Paldea'];
+// + DB family), comma-joined as goSpeciesToken tokens, then the form filter. Raw names
+// (Farfetch'd, Mr. Mime, Tapu Koko) never appear.
+//   • a regional family gets '&<form>' (vulpix,ninetales&alola);
+//   • #193: a family keyed by a form with a GO term gets '&<term>' (indeedee&female,
+//     tauros&fighting&!fire&!water) — gender terms always, other terms only for one-species
+//     families (see FAMILY_WIDE_FORM_TERMS);
+//   • #193: a gender-split family (Frillish/Jellicent, Pyroar) gets '&male' / '&female';
+//   • otherwise '&!<region>' for each regional form (or regional breed, FORM_REGION) the user
+//     owns of any of these species.
+// famGender is the family's split gender ('♂'/'♀', from familySplitGender), or ''.
+function familyFormSearchTerm(tokens, famForm){
+  const term=FORM_TO_GO_SEARCH[famForm];
+  if(!term||REGIONAL_FORM_TAGS.includes(famForm)) return '';
+  return (FAMILY_WIDE_FORM_TERMS.has(term)||tokens.length===1)?term:'';
+}
+function familyRegionalExclusions(allNames){
+  const names=allNames||[];
+  const owned=(typeof allPokemon!=='undefined'?allPokemon:[]).filter(p=>names.includes(p.name));
+  return REGIONAL_FORM_TAGS.filter(tag=>owned.some(p=>formRegion(p.form)===tag));
+}
+function buildFamilyNamesSearchStr(allNames, regionalForm, famGender){
   const tokens=[...new Set((allNames||[]).map(goSpeciesToken).filter(Boolean))];
-  if(REGIONAL_TAGS.includes(regionalForm)) return tokens.join(',')+'&'+regionalForm.toLowerCase();
-  const excl=REGIONAL_TAGS.filter(tag=>(typeof allPokemon!=='undefined'?allPokemon:[])
-    .some(p=>(allNames||[]).includes(p.name)&&p.form===tag));
+  if(REGIONAL_FORM_TAGS.includes(regionalForm)) return tokens.join(',')+'&'+regionalForm.toLowerCase();
+  const term=familyFormSearchTerm(tokens, regionalForm);
+  if(term) return tokens.join(',')+'&'+term;
+  if(famGender==='♂'||famGender==='♀') return tokens.join(',')+'&'+(famGender==='♂'?'male':'female');
+  const excl=familyRegionalExclusions(allNames);
   return tokens.join(',')+(excl.length?'&!'+excl.map(e=>e.toLowerCase()).join('&!'):'');
+}
+
+// #193: the split gender of a gender-split family (GENDER_SPLIT_SPECIES in analyse.js keys
+// those families '<num>|♂' / '<num>|♀'), or ''.
+function familySplitGender(fam){
+  const m=/\|(♂|♀)$/.exec(String((fam&&fam.key)||''));
+  return m?m[1]:'';
+}
+
+// #193: every species name a family's 🔍 + Fam string covers — owned names plus the DB family
+// (or, without the DB, the evo targets). One helper for the main list and the Cull modal so the
+// two strings are always identical.
+function familyAllNames(fam){
+  const FAM_STANDALONE=new Set(['Kleavor']);
+  const members=fam.members||[];
+  const ownedNames=members.map(p=>p.name);
+  const csvEvoNames=members.flatMap(p=>[p.evolvedNameG,p.evolvedNameU,p.evolvedNameL].filter(Boolean));
+  const validEvoNames=members.flatMap(p=>(typeof VALID_EVOLUTIONS!=='undefined'&&VALID_EVOLUTIONS[p.name])||[]);
+  const evoTargetNames=[...new Set([...csvEvoNames,...validEvoNames])].filter(n=>!FAM_STANDALONE.has(n));
+  const dbFamily=typeof getFullFamily==='function'?getFullFamily(fam.primaryName):null;
+  return dbFamily?[...new Set([...ownedNames,...dbFamily])]:[...new Set([...ownedNames,...evoTargetNames])];
+}
+function familyNamesSearchStr(fam, allNames){
+  return buildFamilyNamesSearchStr(allNames||familyAllNames(fam), fam.members[0]?.form||'', familySplitGender(fam));
+}
+
+// #193: true when the family's 🔍 + Fam string also matches Pokémon of the same species that sit
+// in another of the user's families (e.g. Tornadus Normal v Therian: GO has no forme word), so
+// the button's tooltip can say so.
+function familySearchAlsoMatchesOtherForms(fam, allNames){
+  if(typeof allPokemon==='undefined'||!allPokemon.length) return false;
+  const names=allNames||familyAllNames(fam);
+  const famForm=fam.members[0]?.form||'';
+  const tokens=[...new Set(names.map(goSpeciesToken).filter(Boolean))];
+  if(REGIONAL_FORM_TAGS.includes(famForm)) return false;
+  if(familyFormSearchTerm(tokens, famForm)) return false;
+  if(familySplitGender(fam)) return false;
+  const excl=new Set(familyRegionalExclusions(names));
+  const normForm=f=>(f==='Normal'?'':(f||''));
+  // Only a different form (or a gender-split family) counts: Ralts' family string also matching
+  // the Gallade family is ordinary evolution, not a form the string fails to separate.
+  return allPokemon.some(p=>names.includes(p.name)&&p.familyKey!==fam.key
+    &&(normForm(p.form)!==normForm(famForm)||familySplitGender({key:p.familyKey}))
+    &&!excl.has(formRegion(p.form)));
+}
+
+// #193: the form/variant tag beside a family name, shared by the main list header and the Cull
+// modal so they can't disagree. A family with exactly one non-Normal form shows that form, as the
+// main list always has (Pokégenie's own spelling: 'Alola', "Pa'u"). When the same name heads more
+// than one of the user's families (Geodude Normal + Alola, Frillish ♂ + ♀), every one of them is
+// tagged, the Normal one included ('Normal', or 'Male'/'Female' for a gender-split family), so the
+// pair reads as a pair. allFams defaults to the loaded families.
+function familyFormLabel(fam, allFams){
+  const members=(fam&&fam.members)||[];
+  const forms=[...new Set(members.map(p=>p.form).filter(x=>x&&x!=='Normal'))];
+  if(forms.length===1) return forms[0];
+  if(forms.length) return '';
+  const pool=allFams||(typeof families!=='undefined'?families:[]);
+  if(pool.filter(f=>f.primaryName===fam.primaryName).length<2) return '';
+  const g=familySplitGender(fam);
+  return g==='♂'?'Male':g==='♀'?'Female':'Normal';
+}
+function familyFormTagHTML(label){
+  return label?`<span class="fam-form-tag" style="color:var(--cyan);font-size:11px">${esc(label)}</span>`:'';
 }
 
 function renderFamily(fam,isOpen){
@@ -441,17 +538,12 @@ function renderFamily(fam,isOpen){
   const headerClass='family-header'+(cTier&&cTier!=='none'?' fam-complete-'+cTier:'');
   const completeIcons=[hasShinyKeep?'✨':'',hasLuckyKeep?'🍀':'',hasDynamaxKeep?'Ⓓ':'',hasGmaxKeep?'Ⓧ':''].filter(Boolean).join(' ');
 
-  const famForms=[...new Set(members.map(p=>p.form).filter(x=>x&&x!=='Normal'))];
-  const famFormStr=famForms.length===1?`<span style="color:var(--cyan);font-size:11px">${famForms[0]}</span>`:'';
+  const famFormStr=familyFormTagHTML(familyFormLabel(fam)); // #193: shared with the Cull modal
   const goSearchStr=buildGoSearchStr(primaryName,members);
-  const FAM_STANDALONE=new Set(['Kleavor']);
   const ownedNames=members.map(p=>p.name);
-  const csvEvoNames=members.flatMap(p=>[p.evolvedNameG,p.evolvedNameU,p.evolvedNameL].filter(Boolean));
-  const validEvoNames=members.flatMap(p=>(VALID_EVOLUTIONS&&VALID_EVOLUTIONS[p.name])||[]);
-  const evoTargetNames=[...new Set([...csvEvoNames,...validEvoNames])].filter(n=>!FAM_STANDALONE.has(n));
-  const dbFamily=typeof getFullFamily==='function'?getFullFamily(primaryName):null;
-  const famAllNames=dbFamily?[...new Set([...ownedNames,...dbFamily])]:[...new Set([...ownedNames,...evoTargetNames])];
-  const familySearchStr=buildFamilyNamesSearchStr(famAllNames,members[0]?.form||'');
+  const famAllNames=familyAllNames(fam);
+  const familySearchStr=familyNamesSearchStr(fam,famAllNames);
+  const famSearchTitle='Copy GO search — whole family'+(familySearchAlsoMatchesOtherForms(fam,famAllNames)?' (also matches other forms)':'');
   const goSearchEsc=goSearchStr.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
   const famSearchEsc=familySearchStr.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
   const nameEsc=primaryName.replace(/"/g,'&quot;');
@@ -493,7 +585,7 @@ function renderFamily(fam,isOpen){
       <div class="fam-header-row1">
         <span class="fam-count ${members.length>countThreshold?'fam-count-large':''}">${primaryName}${famFormStr?' '+famFormStr:''} <span style="color:var(--dim);font-size:11px">(${members.length})</span></span>
         <button class="copy-search-btn" data-copy="${goSearchEsc}" onclick="event.stopPropagation();copyGoSearch(this.dataset.copy,this)" title="Copy GO search — this form only">🔍 Me</button>
-        ${famAllNames.length>1?`<button class="copy-search-btn" data-copy="${famSearchEsc}" onclick="event.stopPropagation();copyGoSearch(this.dataset.copy,this)" title="Copy GO search — whole family">🔍 + Fam</button>`:''}
+        ${famAllNames.length>1?`<button class="copy-search-btn" data-copy="${famSearchEsc}" onclick="event.stopPropagation();copyGoSearch(this.dataset.copy,this)" title="${famSearchTitle}">🔍 + Fam</button>`:''}
         ${_starKeepers.length?`<button class="copy-search-btn" data-copy="${_starBulkEsc}" onclick="event.stopPropagation();copyGoSearch(this.dataset.copy,this);trackEvent('bulk_search_copy',{kind:'keepers',count:${_starKeepers.length}})" title="Copy GO search — all recommended keepers (CP) — paste into GO, select all, bulk-star">🔍⭐</button>`:''}
         ${_mergeCands.length?`<button class="copy-search-btn" data-copy="${_mergeBulkEsc}" onclick="event.stopPropagation();copyGoSearch(this.dataset.copy,this);trackEvent('bulk_search_copy',{kind:'merge',count:${_mergeCands.length}})" title="Copy GO search — all merge candidates (CP)">🔍🔀</button>`:''}
         ${_redStars.length?`<button class="copy-search-btn" data-copy="${_redBulkEsc}" onclick="event.stopPropagation();copyGoSearch(this.dataset.copy,this);trackEvent('bulk_search_copy',{kind:'red',count:${_redStars.length}})" title="Copy GO search — all red starred (CP)">🔍🔴</button>`:''}
@@ -742,17 +834,12 @@ function renderFamilyFiltered(fam,isOpen,activeLeagues,rankMap){
   const filteredNote=activeLeagues.length>0&&hidden.length>0?
     `<div style="padding:5px 12px;font-size:10px;color:var(--dim)">${hidden.length} row${hidden.length!==1?'s':''} hidden by league filter</div>`:'';
 
-  const famForms=[...new Set(members.map(p=>p.form).filter(x=>x&&x!=='Normal'))];
-  const famFormStr=famForms.length===1?`<span style="color:var(--cyan);font-size:11px">${famForms[0]}</span>`:'';
+  const famFormStr=familyFormTagHTML(familyFormLabel(fam)); // #193: shared with the Cull modal
   const goSearchStr=buildGoSearchStr(primaryName,members);
-  const FAM_STANDALONE=new Set(['Kleavor']);
   const ownedNames=members.map(p=>p.name);
-  const csvEvoNames=members.flatMap(p=>[p.evolvedNameG,p.evolvedNameU,p.evolvedNameL].filter(Boolean));
-  const validEvoNames=members.flatMap(p=>(VALID_EVOLUTIONS&&VALID_EVOLUTIONS[p.name])||[]);
-  const evoTargetNames=[...new Set([...csvEvoNames,...validEvoNames])].filter(n=>!FAM_STANDALONE.has(n));
-  const dbFamily=typeof getFullFamily==='function'?getFullFamily(primaryName):null;
-  const famAllNames=dbFamily?[...new Set([...ownedNames,...dbFamily])]:[...new Set([...ownedNames,...evoTargetNames])];
-  const familySearchStr=buildFamilyNamesSearchStr(famAllNames,members[0]?.form||'');
+  const famAllNames=familyAllNames(fam);
+  const familySearchStr=familyNamesSearchStr(fam,famAllNames);
+  const famSearchTitle='Copy GO search — whole family'+(familySearchAlsoMatchesOtherForms(fam,famAllNames)?' (also matches other forms)':'');
   const goSearchEsc=goSearchStr.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
   const famSearchEsc=familySearchStr.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
   const nameEsc=primaryName.replace(/"/g,'&quot;');
@@ -828,7 +915,7 @@ function renderFamilyFiltered(fam,isOpen,activeLeagues,rankMap){
       <div class="fam-header-row1">
         <span class="fam-count ${members.length>countThreshold?'fam-count-large':''}">${primaryName}${famFormStr?' '+famFormStr:''}${collBadge} <span style="color:var(--dim);font-size:11px">(${members.length})${activeLeagues.length>0?' · '+visible.length+' shown':''}</span></span>
         <button class="copy-search-btn" data-copy="${goSearchEsc}" onclick="event.stopPropagation();copyGoSearch(this.dataset.copy,this)" title="Copy GO search — this form only">🔍 Me</button>
-        ${famAllNames.length>1?`<button class="copy-search-btn" data-copy="${famSearchEsc}" onclick="event.stopPropagation();copyGoSearch(this.dataset.copy,this)" title="Copy GO search — whole family">🔍 + Fam</button>`:''}
+        ${famAllNames.length>1?`<button class="copy-search-btn" data-copy="${famSearchEsc}" onclick="event.stopPropagation();copyGoSearch(this.dataset.copy,this)" title="${famSearchTitle}">🔍 + Fam</button>`:''}
         ${_starKeepers.length?`<button class="copy-search-btn" data-copy="${_starBulkEsc}" onclick="event.stopPropagation();copyGoSearch(this.dataset.copy,this);trackEvent('bulk_search_copy',{kind:'keepers',count:${_starKeepers.length}})" title="Copy GO search — all recommended keepers (CP) — paste into GO, select all, bulk-star">🔍⭐</button>`:''}
         ${_mergeCands.length?`<button class="copy-search-btn" data-copy="${_mergeBulkEsc}" onclick="event.stopPropagation();copyGoSearch(this.dataset.copy,this);trackEvent('bulk_search_copy',{kind:'merge',count:${_mergeCands.length}})" title="Copy GO search — all merge candidates (CP)">🔍🔀</button>`:''}
         ${_redStars.length?`<button class="copy-search-btn" data-copy="${_redBulkEsc}" onclick="event.stopPropagation();copyGoSearch(this.dataset.copy,this);trackEvent('bulk_search_copy',{kind:'red',count:${_redStars.length}})" title="Copy GO search — all red starred (CP)">🔍🔴</button>`:''}
@@ -2371,20 +2458,20 @@ function openCullModal(focusFam){
     return;
   }
 
-  const FAM_STANDALONE=new Set(['Kleavor']);
-
   const rows=displayQualifying.map(fam=>{
     const keepers=fam.members.filter(p=>(p.isFavorite&&p.suggestStar)||p.isMlPlaceholder);
     const redCount=fam.members.filter(p=>p.isFavorite&&!p.suggestStar).length;
     const luckyCount=fam.members.filter(p=>p.isLucky).length;
     const deletableCount=cullDeletableCount(fam);
 
-    // Build +Fam search string (same logic as renderFamilyFiltered)
-    const ownedNames=fam.members.map(p=>p.name);
-    const evoTargetNames=fam.members.flatMap(p=>[p.evolvedNameG,p.evolvedNameU,p.evolvedNameL].filter(Boolean)).filter(n=>!FAM_STANDALONE.has(n));
-    const dbFamily=typeof getFullFamily==='function'?getFullFamily(fam.primaryName):null;
-    const allNames=dbFamily?[...new Set([...ownedNames,...dbFamily])]:[...new Set([...ownedNames,...evoTargetNames])];
-    const searchStr=buildFamilyNamesSearchStr(allNames,fam.members[0]?.form||'');
+    // +Fam search string — the same helpers as the main list's 🔍 + Fam (#193), so they match.
+    const allNames=familyAllNames(fam);
+    const searchStr=familyNamesSearchStr(fam,allNames);
+    const famSearchTitle='Copy GO search — whole family'+(familySearchAlsoMatchesOtherForms(fam,allNames)?' (also matches other forms)':'');
+    // #193: form/variant tag (Geodude · Alola, Indeedee · Male); tagged against the whole
+    // collection, so both rows of a pair carry one even when only one is listed.
+    const formLabel=familyFormLabel(fam,families);
+    const formTag=formLabel?`<span style="color:var(--dim);font-size:11px">·</span> ${familyFormTagHTML(formLabel)}`:'';
     const searchEsc=searchStr.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
     const nameEsc=fam.primaryName.replace(/"/g,'&quot;');
     const {tier:cullTier='none'}=fam.completeness||{};
@@ -2403,9 +2490,10 @@ function openCullModal(focusFam){
     return `<div style="padding:8px 16px;border-bottom:1px solid var(--border)${cullBorderStyle?';'+cullBorderStyle:''}">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
         <span data-name="${nameEsc}" onclick="modalNavigateToFamily(this.dataset.name)" style="font-weight:700;font-size:13px;cursor:pointer;color:var(--cyan)" title="View family in main list">${esc(fam.primaryName)}</span>
+        ${formTag}
         <span style="color:var(--muted);font-size:11px">${fam.members.length}</span>
         <span style="font-size:11px">: <span style="color:var(--red)">${redCount}★</span> &nbsp;<span style="color:var(--gold)">${luckyCount}🍀</span>&nbsp; <span style="color:var(--muted)" title="Deletable: unstarred, trade or review">${deletableCount}🗑</span></span>
-        <button class="copy-search-btn" data-copy="${searchEsc}" onclick="copyGoSearch(this.dataset.copy,this)" title="Copy GO search — whole family">🔍 Fam</button>
+        <button class="copy-search-btn" data-copy="${searchEsc}" onclick="copyGoSearch(this.dataset.copy,this)" title="${famSearchTitle}">🔍 Fam</button>
       </div>
       ${keeperLines}
     </div>`;
