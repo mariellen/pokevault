@@ -139,11 +139,11 @@ describe('#170 per-letter collection keeper', () => {
     expect(isKeeper(find(mons, 450))).toBe(false);
   });
 
-  it('a lone sub-90 keeper gets the grey star', () => {
+  it('a lone sub-90 keeper gets the green star (#197, was grey)', () => {
     const mons = analyseWith([un(400, 12, 12, 13, 1)], { [keyFor(12, 12, 13, 1)]: { special_form: 'Q' } });
     const p = find(mons, 400);
     expect(isKeeper(p)).toBe(true);
-    expect(p.starType).toBe('grey');
+    expect(p.starType).toBe('green');
     expect(p.nickname).toBe('UnownⓇ82');
   });
 

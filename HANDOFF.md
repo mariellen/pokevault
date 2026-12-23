@@ -10,7 +10,19 @@ _Last updated: 24 Dec 2026_
 
 ## 🔴 NEEDS YOU NOW
 
-### Cull modal form tags and form-keyed 🔍 Fam strings (#193, v3.5.112)
+### Collection keepers per evolution family, all keepers green (#197, v3.5.113)
+**Status:** PR open from `feature/197-family-form-keepers`, branched from main (v3.5.112).
+Scatterbug/Spewpa/Vivillon, Flabébé/Floette/Florges and Deerling/Sawsbuck now keep one Pokémon of
+each form across the whole line (highest IV, then favourite, then more evolved stage, then CP);
+the rest trade or go to review and show in the Cull modal. Every `COLLECTION_SETS` keeper is green
+(gold if favourited) whatever its IV%; costume keepers keep the grey-under-90 rule. Keeper nicks
+already named the final evolution. Export 402 (no form tags): only the Burn and Chill Genesect
+keepers change, grey → green. Full Jest suite green (1323 passed); e2e runs in CI.
+**Owner:** YOU
+**Next action:** Review and merge PR_URL_PLACEHOLDER once CI is green. See `reviews/197-impl-summary.md`.
+_Updated: 24 Dec 2026_
+
+### Cull modal form tags and form-keyed 🔍 Fam strings (#193, v3.5.112) — ✅ MERGED (PR #196)
 **Status:** PR open from `feature/193-cull-form-labels`, branched from main (v3.5.111).
 Every Cull row now carries the family's form tag (`Geodude · Alola`, `Geodude · Normal`,
 `Indeedee · Male`), from one helper shared with the main list header, which now also tags the Normal

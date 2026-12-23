@@ -65,11 +65,11 @@ describe('#64 Case 2 — Squawkabilly: best IV of each tagged form is kept', () 
     expect(find(mons, 510).decision).toBe('keep');
     expect(find(mons, 510).starType).toBe('green');
   });
-  it('lone Blue (84%, below threshold) still kept — grey star, no PvP slot', () => {
+  it('lone Blue (84%, below threshold) still kept — green star since #197 (was grey), no PvP slot', () => {
     const p = find(mons, 460);
     expect(p.decision).toBe('keep');
     expect(p.slots).toContain('collection');
-    expect(p.starType).toBe('grey');
+    expect(p.starType).toBe('green');
     expect(p.nickname).toMatch(/^Squawkab/);   // own species name, no colour prefix
     expect(p.nickname).toContain('Ⓡ84');       // collection nick, not Ⓜ
   });
@@ -104,11 +104,11 @@ describe('#64 — favourite & untagged paths', () => {
 
 describe('#64 — Florges colour keeper carries NO colour nick prefix (#55 interaction)', () => {
   const F = NUM.Florges;
-  it('Blue Florges 84% → FlorgesⓇ84 grey star, not BlueⓇ84', () => {
+  it('Blue Florges 84% → FlorgesⓇ84 green star (#197, was grey), not BlueⓇ84', () => {
     const rows = [mon('Florges', F, 1200, 12, 13, 13, { idx: 1 })];
     const mons = analyseWith(rows, { [keyFor(F, 12, 13, 13, 1)]: { special_form: 'Blue' } });
     const p = find(mons, 1200);
-    expect(p.starType).toBe('grey');
+    expect(p.starType).toBe('green');
     expect(p.nickname).toMatch(/^Florges/);
     expect(p.nickname).not.toMatch(/^Blue/);
   });

@@ -240,6 +240,15 @@ function isCollectionKeeperSpecies(name) {
     || (typeof COSTUME_KEEPER_SPECIES !== 'undefined' && COSTUME_KEEPER_SPECIES.has(name));
 }
 
+// #197: a keeper species whose per-form keeper is always starred (green, gold if favourited)
+// whatever its IV%: every COLLECTION_SETS species, plus Spewpa (in the Vivillon line via
+// FAMILY_FORM_KEEPER_LINES). Costume keepers (COSTUME_KEEPER_SPECIES) are NOT — they keep the
+// IV ≥ keepThreshold gate and a grey star below it.
+function isCollectionSetKeeperSpecies(name) {
+  return (typeof COLLECTION_SETS !== 'undefined' && !!COLLECTION_SETS[name])
+    || (typeof familyFormKeeperLine === 'function' && !!familyFormKeeperLine(name));
+}
+
 // An untagged member of a COLLECTION_SETS species (no form/pattern recorded yet, e.g. Furfrou,
 // Squawkabilly, Deerling). analyse() sends these to review ('Collection species — set pattern in
 // override panel') instead of trade, and the Cull modal (#160) never counts them as deletable.
@@ -1859,11 +1868,21 @@ function analyse(rows) {
       // Collection species (#64): keep the BEST IV of EACH tagged form (was top-N by IV across
       // the whole species, which left rare forms unrepresented — e.g. only Green/Yellow
       // Squawkabilly kept, Blue/White dropped). Bucket by the set form (specialForm||
-      // vivillonPattern); the m.name===p.name guard stops Deerling and Sawsbuck — which share a
-      // family — from cross-contaminating each other's per-form keepers. Untagged members (no
-      // form set) are skipped here and fall through to the "set pattern" review path below.
+      // vivillonPattern). Untagged members (no form set) are skipped here and fall through to the
+      // "set pattern" review path below.
+      // #197: the bucket is FAMILY + form for the lines in FAMILY_FORM_KEEPER_LINES (Scatterbug/
+      // Spewpa/Vivillon, Flabébé/Floette/Florges, Deerling/Sawsbuck): one keeper per form across
+      // the whole line, whichever stage, because she evolves the keeper herself. `members` is the
+      // analysed family (the same grouping the Cull modal shows), and the line check keeps the
+      // bucket to that evolution line. Every other keeper species (Furfrou, Squawkabilly, Unown,
+      // Genesect, and the COSTUME_KEEPER_SPECIES Pikachu line) still buckets by species + form.
+      // Winner: highest IV, then favourite, then the more evolved stage (Pokégenie keeps the old
+      // pre-evolution row after an evolve with the same IVs, so Flabébé/Floette/Florges Red at the
+      // same IVs collapse to Florges), then higher CP. Non-winners get no 'collection' slot and go
+      // through the normal pipeline (trade/review, shown in the Cull modal).
       // Runs BEFORE the dustCostBest / hasLeagueSlot computation so the Master strip is seen.
-      if (isCollectionKeeperSpecies(p.name)) {
+      const formLine = typeof familyFormKeeperLine === 'function' ? familyFormKeeperLine(p.name) : null;
+      if (isCollectionKeeperSpecies(p.name) || formLine) {
         const form = p.specialForm || p.vivillonPattern;
         // #83: 'Unknown' (not yet identified) and 'None' (confirmed plain) are NOT costumes — those
         // members get no keeper and compete normally. Only a real set form buckets per-costume.
@@ -1871,11 +1890,16 @@ function analyse(rows) {
         const isRealForm = !!form && form !== 'Unknown'
           && (form !== 'None' || (typeof collectionCountsNone === 'function' && collectionCountsNone(p.name)));
         if (isRealForm) {
-          const sameForm = members.filter(m => m.name === p.name
+          const sameBucket = formLine
+            ? (m => formLine.line.includes(m.name))
+            : (m => m.name === p.name);
+          const stageOf = m => { const l = familyFormKeeperLine(m.name); return l ? l.stage : 0; }; // formLine set ⇒ function exists
+          const sameForm = members.filter(m => sameBucket(m)
             && (m.specialForm || m.vivillonPattern) === form);
           const best = sameForm.sort((a,b) =>
             (b.ivAvg||0) - (a.ivAvg||0)
             || (b.isFavorite?1:0) - (a.isFavorite?1:0)
+            || stageOf(b) - stageOf(a)
             || (b.cp||0) - (a.cp||0))[0];
           if (best === p && !p.slots.includes('collection')) p.slots.push('collection');
         }
@@ -2048,9 +2072,13 @@ function analyse(rows) {
             (p.wonDynamaxMaster && (p.ivAvg||0) >= RULES.keepThreshold) ||
             (p.wonGigantamaxMaster && (p.ivAvg||0) >= RULES.keepThreshold) ||
             // #64: a per-form collection keeper earns a star when it's a power-up candidate
-            // (IV ≥ keepThreshold → green) or favourited (→ gold). Sub-threshold collection
-            // keepers get a grey star via the ladder precedence below (no suggestStar).
-            (p.slots.includes('collection') && ((p.ivAvg||0) >= RULES.keepThreshold || p.isFavorite))
+            // (IV ≥ keepThreshold → green) or favourited (→ gold).
+            // #197: a COLLECTION_SETS keeper (and a Spewpa keeper in the Vivillon line) is starred
+            // whatever its IV% — green, or gold if favourited — because it's the one of its form
+            // she keeps. Only costume keepers (COSTUME_KEEPER_SPECIES) keep the IV gate and get a
+            // grey star via the ladder below when sub-threshold.
+            (p.slots.includes('collection') && (isCollectionSetKeeperSpecies(p.name)
+              || (p.ivAvg||0) >= RULES.keepThreshold || p.isFavorite))
           )) ||
           isProtectedBest ||
           (p.isLucky && !p.luckyNonWinner) ||  // Change 8: a losing Lucky earns no star
@@ -2091,6 +2119,8 @@ function analyse(rows) {
       // #64: a sub-threshold per-form collection keeper (no PvP/lucky/shiny reason → suggestStar
       // false) gets a grey star — kept for collection completeness, not a power-up priority.
       // Favourited or IV≥90 collection keepers set suggestStar above and fall through to gold/green.
+      // #197: only costume keepers can still land here — every COLLECTION_SETS keeper sets
+      // suggestStar above whatever its IV%, so it's green/gold (or the shiny star), never grey.
       else if (p.slots.includes('collection') && !p.suggestStar && !p.suggestStarCheaper && !p.isShiny) p.starType = 'grey';
       // #108: sub-threshold Dmax/Gmax Master winner (only Dmax in family but IV below
       // keepThreshold) — no real slot reason qualifies suggestStar, so it lands here.
