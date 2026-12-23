@@ -58,6 +58,9 @@ return {
   buildGoSearchStr, buildFamilySearchStr, buildFamilyNamesSearchStr, buildBulkCpSearch, buildRow,
   renderFamily, renderFamilyFiltered,
   openPurifyModal, openShinyModal, openCullModal, openMergeModal,
+  // #193 form labels / family search helpers
+  familyFormLabel, familyFormTagHTML, familySplitGender, familyAllNames, familyNamesSearchStr,
+  familySearchAlsoMatchesOtherForms, FORM_TO_GO_SEARCH,
   toggleDexSelection, copyDexRowName, copyDexSelection, getDexSelected: () => dexSelected,
   setCollection: (pokemon, fams) => { allPokemon = pokemon; families = fams; },
 };

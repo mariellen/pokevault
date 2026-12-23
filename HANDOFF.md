@@ -10,7 +10,21 @@ _Last updated: 24 Dec 2026_
 
 ## 🔴 NEEDS YOU NOW
 
-### Genesect drives as a collection set (#194, v3.5.111)
+### Cull modal form tags and form-keyed 🔍 Fam strings (#193, v3.5.112)
+**Status:** PR open from `feature/193-cull-form-labels`, branched from main (v3.5.111).
+Every Cull row now carries the family's form tag (`Geodude · Alola`, `Geodude · Normal`,
+`Indeedee · Male`), from one helper shared with the main list header, which now also tags the Normal
+one of a pair. The 🔍 Fam string separates form-keyed families: `indeedee&female`, `oinkologne&male`,
+`tauros&water` / `tauros&fire` / `tauros&fighting&!fire&!water` / `tauros&!paldea`,
+`oricorio&psychic` etc. Forms GO can't search (Therian, Origin, Castform…) get the tag only, plus an
+"(also matches other forms)" tooltip. Export 402: Cull rows, order, 🗑 counts and subtitle unchanged
+(473 families, 3738); 48 names head more than one family; analysis output unchanged. Full Jest suite
+green (1305 passed); e2e runs in CI.
+**Owner:** YOU
+**Next action:** Review and merge the #193 PR once CI is green. See `reviews/193-impl-summary.md`.
+_Updated: 24 Dec 2026_
+
+### Genesect drives as a collection set (#194, v3.5.111) — ✅ MERGED (PR #195)
 **Status:** PR open from `feature/194-genesect-drives`, branched from main (v3.5.110).
 Genesect is now a `COLLECTION_SETS` species with five drives (None/Burn/Chill/Douse/Shock): best IV%
 of each tagged drive is kept, duplicates trade, untagged Genesect go to review, and Dex Missing lists
