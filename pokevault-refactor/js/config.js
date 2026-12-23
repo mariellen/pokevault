@@ -75,6 +75,9 @@ const RULES = {
   dustWarnPerfect:     200000,  // warn if dust > this for a 100% rank
   dustWarnNormal:      100000,  // warn if dust > this for normal rank
   dustExcludeThreshold:300000,  // exclude non-final non-legendary from league if dust exceeds this
+  affordableBackupMaxRankGap: 1, // #122: an X_affordable backup is kept only when its ROUNDED league rank
+                                 // is within this many points of the winner's (a near-tie). A clear
+                                 // winner (e.g. 97% vs 92%) gets no backup.
   leagueNames: { L:'Little', G:'Great', U:'Ultra', M:'Master' },
   leagues: ['L','G','U','M'],
 };

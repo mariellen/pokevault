@@ -70,9 +70,10 @@ describe('Option C — expensive Skwovet CP:750 loses GL to affordable Skwovet C
 // ─── Fix 1 Scenario 3: best-ranked UL candidate wins outright, even if expensive ──
 // Skwovet CP:750 (98.58% UL, expensive dustU=350k) beats Greedent CP:1438 (92.09% UL,
 // affordable dustU=250k) — best rank always wins the slot (#134 fix, 2026-09-10).
-// Greedent CP:1438 surfaces as the affordable alternative (U_affordable) instead.
+// Greedent CP:1438 used to surface as the affordable alternative (U_affordable); since #122
+// a backup needs a near-tie (rounded rank within 1 point), and 92 vs 99 is a clear winner.
 
-describe('Fix 1 — best-ranked UL candidate wins directly, affordable alt surfaces alongside', () => {
+describe('Fix 1 — best-ranked UL candidate wins directly; no backup at a 7-point gap (#122)', () => {
   it('Skwovet CP:750 (98.58% UL, expensive) holds U slot', () => {
     const p = find('Skwovet', 750);
     expect(p).toBeDefined();
@@ -81,10 +82,10 @@ describe('Fix 1 — best-ranked UL candidate wins directly, affordable alt surfa
   it('Skwovet CP:750 decision is keep', () => {
     expect(find('Skwovet', 750).decision).toBe('keep');
   });
-  it('Greedent CP:1438 (92.09% UL, affordable) holds U_affordable, not plain U', () => {
+  it('Greedent CP:1438 (92.09% UL, affordable) holds neither U nor U_affordable (#122: no backup behind a 99% winner)', () => {
     const p = find('Greedent', 1438);
     expect(p.slots).not.toContain('U');
-    expect(p.slots).toContain('U_affordable');
+    expect(p.slots).not.toContain('U_affordable');
   });
 });
 

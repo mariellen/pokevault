@@ -10,7 +10,21 @@ _Last updated: 23 Dec 2026_
 
 ## 🔴 NEEDS YOU NOW
 
-### Evolution table completeness (#176, v3.5.108)
+### Same role, same competition: backups and Master keeper target (#122, v3.5.109)
+**Status:** PR open from `feature/122-same-role-competition`, branched from main (v3.5.108).
+1. An `X_affordable` backup is kept only for a near-tie: rounded rank within 1 point of the winner
+   (`RULES.affordableBackupMaxRankGap`). A clear winner (e.g. 97 vs 92) gets no backup; an already
+   powered-up winner never gets one.
+2. `best_overall` now reads the family's Master keeper by its Master evolution target, so a caught
+   Grovyle (67% IV) is no longer "Best in family" SceptileⓇ67 next to a hundo Treecko. Only when
+   the candidate's IV is not above the keeper's.
+Export 402: 149 rows change (62 from the backup rule, 87 from the keeper target), listed in
+`reviews/122-impl-summary.md`. Full Jest suite green (1234 passed); e2e runs in CI.
+**Owner:** YOU
+**Next action:** Answer the two open questions in `reviews/122-impl-summary.md`, then review and merge https://github.com/mariellen/pokevault/pull/190 once CI is green.
+_Updated: 23 Dec 2026_
+
+### Evolution table completeness (#176, v3.5.108) — ✅ MERGED (PR #189)
 **Status:** PR open from `feature/176-evolution-table-completeness`, branched from main (v3.5.107).
 `VALID_EVOLUTIONS` gained the 46 species it was missing (Gabite, Pupitar, Graveler, Machoke, Metang,
 Poliwhirl, Budew, Cosmog…), checked against PokéAPI by a new completeness test, so Pokégenie's

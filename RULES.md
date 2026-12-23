@@ -271,6 +271,12 @@ If the best candidate's effective dust exceeds the league's affordable threshold
   (no `isFinalEvoStage` guard on this path).
 - The best affordable alternative (effective dust ≤ threshold, rank ≥ 90%) gets an
   `X_affordable` slot and `suggestStarCheaper` → **cyan**, unless already favourited → **gold**.
+- **Near-tie only (#122, v3.5.109).** The alternative is kept only when its **rounded** league
+  rank is within `RULES.affordableBackupMaxRankGap` (= **1**) point of the winner's rounded rank
+  (99 vs 98 → backup; 99 vs 97 → none; 97 vs 92 → none). A clear winner gets no backup. A winner
+  that is already powered up has ~0 dust left, so it never takes this expensive-winner path and
+  never generates a backup. Legendaries and Master are unchanged (Master has no affordable
+  threshold).
 
 If the best candidate is itself affordable, it gets `isAffordableWinner` — **but only when
 it is the final evo stage and confirmed** (the `isFinalEvoStage` guard remains on *this*
@@ -288,7 +294,7 @@ alternative — a plain green/gold win, no partner.
 | `nundo` | Every 0/0/0 |
 | `dynamax` | Assigned to **every** Dynamax without a capped league slot, kept as a raid candidate (`NameⓇ{IV%}Ⓓ`, IV-based — **no star**). The best-IV Dynamax per max-evo target additionally gets `wonDynamaxMaster` → `NameⓂ{IV%}Ⓓ` (Master power-up candidate, starred), even if it also holds a capped slot. Dynamax **compete with normals in the same capped pool** (best rounded rank wins; type-priority breaks exact ties — see §3 tiebreak) and are excluded from the regular Master pass. |
 | `gigantamax` | Full parity with `dynamax` (v3.5.54). Assigned to **every** Gigantamax without a capped league slot (`NameⓇ{IV%}Ⓧ`, IV-based — **no star**). The best-IV Gigantamax per max-evo target gets `wonGigantamaxMaster` → `NameⓂ{IV%}Ⓧ` (Master power-up candidate, starred), even if it also holds a capped slot. Gmax compete with normals in the capped pool and are excluded from the regular Master pass. |
-| `best_overall` | Best-IV per species with no confirmed league slot — **all species** (legendary and non-legendary; non-legendaries must qualify ≥90% in some league and have no confirmed family keeper unless `masterDemoted`). Also suppressed for a genuine **pre-evolution of the family's confirmed Master keeper** (#46) — checked via `VALID_EVOLUTIONS` evolves-into, by ANY keeper mechanism (ordinary pool winner, Dmax, Gmax), not a flag whitelist; does NOT suppress a `masterDemoted` sibling final evolution (branching families, e.g. Glaceon losing Master to Vaporeon — neither is the other's ancestor, both still surface). Nick: `NameⓇ{IV%}` |
+| `best_overall` | Best-IV per species with no confirmed league slot — **all species** (legendary and non-legendary; non-legendaries must qualify ≥90% in some league and have no confirmed family keeper unless `masterDemoted`). Also suppressed for a genuine **pre-evolution of the family's confirmed Master keeper** (#46) — checked via `VALID_EVOLUTIONS` evolves-into, by ANY keeper mechanism (ordinary pool winner, Dmax, Gmax), not a flag whitelist; does NOT suppress a `masterDemoted` sibling final evolution (branching families, e.g. Glaceon losing Master to Vaporeon — neither is the other's ancestor, both still surface). **#122 (v3.5.109):** the Master keeper's role is its **Master evolution target**, not its current name — a hundo Treecko holding Best Master is a Sceptile keeper. So a member is also suppressed when it is a pre-evolution of the keeper's target, or the same species as the target (and not `masterDemoted`), **provided its IV is not above the keeper's** (a higher-IV non-Lucky that lost Master only to the Lucky margin keeps its `best_overall`). Fixes a caught Grovyle CP 886 (67% IV) being kept as "Best in family" `SceptileⓇ67`. Nick: `NameⓇ{IV%}` |
 | `collection` / `collection_keep` | Best IV per tagged form — `COLLECTION_SETS` species (#64) + `COSTUME_KEEPER_SPECIES` Pikachu family (#83) and Venusaur/Charizard/Blastoise (#172) |
 
 Shadow / purified / lucky are **separate slot groups** — a shadow Great winner and a regular
