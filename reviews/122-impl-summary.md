@@ -1,6 +1,6 @@
 # #122 — Same role, same competition: impl summary
 
-**Version:** v3.5.109 · **Branch:** `feature/122-same-role-competition` · **PR:** PR_URL
+**Version:** v3.5.109 · **Branch:** `feature/122-same-role-competition` · **PR:** https://github.com/mariellen/pokevault/pull/190
 
 ## What changed
 - `pokevault-refactor/js/config.js` — new `RULES.affordableBackupMaxRankGap = 1`.

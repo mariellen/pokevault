@@ -21,7 +21,7 @@ _Last updated: 23 Dec 2026_
 Export 402: 149 rows change (62 from the backup rule, 87 from the keeper target), listed in
 `reviews/122-impl-summary.md`. Full Jest suite green (1234 passed); e2e runs in CI.
 **Owner:** YOU
-**Next action:** Answer the two open questions in `reviews/122-impl-summary.md`, then review and merge PR_URL once CI is green.
+**Next action:** Answer the two open questions in `reviews/122-impl-summary.md`, then review and merge https://github.com/mariellen/pokevault/pull/190 once CI is green.
 _Updated: 23 Dec 2026_
 
 ### Evolution table completeness (#176, v3.5.108) — ✅ MERGED (PR #189)
