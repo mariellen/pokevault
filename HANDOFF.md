@@ -10,6 +10,17 @@ _Last updated: 22 Dec 2026_
 
 ## 🔴 NEEDS YOU NOW
 
+### Dex ✨ Available only hides unobtainable forms (#186, v3.5.106)
+**Status:** PR open from `feature/186-avail-only-forms`, branched from PR #184's branch (merge #184
+first). ✨ Available only now shows in every Missing view and drops forms that can't be obtained
+(`UNAVAILABLE_FORMS` in `data.js`, seeded with Vivillon/Scatterbug Fancy and Poké Ball) from the
+Missing forms lists; a species left with only those is not listed. Full Jest suite green
+(1189 passed); e2e runs in CI.
+**Owner:** YOU
+**Next action:** Confirm the Fancy / Poké Ball entries and showing the button in all Missing views,
+then review and merge https://github.com/mariellen/pokevault/pull/188 after #184. See `reviews/186-impl-summary.md`.
+_Updated: 22 Dec 2026_
+
 ### Dex Missing: per-form breakdown on species with no shiny (#182, v3.5.104)
 **Status:** PR open from `feature/182-dex-species-row-forms`, branched from #181's branch (#181 is
 merged as PR #183). Under any qualifier, an owned species-level missing row now gets the `Missing forms: …`
