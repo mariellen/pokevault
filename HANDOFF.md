@@ -19,7 +19,7 @@ the rest trade or go to review and show in the Cull modal. Every `COLLECTION_SET
 already named the final evolution. Export 402 (no form tags): only the Burn and Chill Genesect
 keepers change, grey → green. Full Jest suite green (1323 passed); e2e runs in CI.
 **Owner:** YOU
-**Next action:** Review and merge PR_URL_PLACEHOLDER once CI is green. See `reviews/197-impl-summary.md`.
+**Next action:** Review and merge https://github.com/mariellen/pokevault/pull/198 once CI is green. See `reviews/197-impl-summary.md`.
 _Updated: 24 Dec 2026_
 
 ### Cull modal form tags and form-keyed 🔍 Fam strings (#193, v3.5.112) — ✅ MERGED (PR #196)

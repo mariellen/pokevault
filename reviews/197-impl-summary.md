@@ -57,7 +57,7 @@ star grey → green. The issue's 67 → 37 count on export 410 with Mariellen's 
 - The favourite tie-break comes before the stage tie-break, as the issue orders them.
 
 ## PR URL
-PR_URL_PLACEHOLDER
+https://github.com/mariellen/pokevault/pull/198
 
 ## Open questions
 None.
