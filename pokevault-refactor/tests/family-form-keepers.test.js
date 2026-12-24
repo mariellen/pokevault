@@ -3,8 +3,8 @@
 // form carries through evolution (FAMILY_FORM_KEEPER_LINES in data.js):
 //   Scatterbug / Spewpa / Vivillon (pattern), Flabébé / Floette / Florges (colour),
 //   Deerling / Sawsbuck (season).
-// The single best of each form across the line is kept (whichever stage), ties go favourite →
-// more evolved stage → higher CP, and every COLLECTION_SETS keeper is starred green (gold if
+// The single best of each form across the line is kept (whichever stage), ties go more evolved
+// stage → favourite → higher CP (#200; #197 had favourite first), and every COLLECTION_SETS keeper is starred green (gold if
 // favourited) whatever its IV%. Costume keepers (Pikachu line) are unchanged: per species, grey
 // below keepThreshold.
 // Forms come from the special_form override (keyed by stableKey pokeNum|form|gender|a|d|s|_idx),
@@ -150,14 +150,13 @@ describe('#197 — Deerling / Sawsbuck: the higher IV of a season wins', () => {
     expect(byIdx(mons, 1).nickname).toBe('SawsbuckⓇ96');
     expect(isKeeper(byIdx(mons, 2))).toBe(false);
   });
-  it('at the same IV a favourite beats the more evolved stage', () => {
+  it('at the same IV the more evolved stage beats a favourite (#200)', () => {
     const mons = run([
       ['Deerling', 1,  500, 13, 13, 13, 'Autumn', { fav: true }],
       ['Sawsbuck', 2, 1500, 13, 13, 13, 'Autumn'],
     ]);
-    expect(isKeeper(byIdx(mons, 1))).toBe(true);
-    expect(byIdx(mons, 1).starType).toBe('gold');
-    expect(isKeeper(byIdx(mons, 2))).toBe(false);
+    expect(isKeeper(byIdx(mons, 2))).toBe(true);
+    expect(isKeeper(byIdx(mons, 1))).toBe(false);
   });
   it('different seasons do not compete', () => {
     const mons = run([
@@ -236,5 +235,75 @@ describe('#197 — unchanged sets still keep one per form per species', () => {
     expect(isKeeper(byIdx(mons, 1))).toBe(true);
     expect(isKeeper(byIdx(mons, 2))).toBe(true);
     expect(byIdx(mons, 1).starType).toBe('grey');
+  });
+});
+
+describe('#200 — keeper ties rank the more evolved stage before favourite', () => {
+  // Pokégenie keeps the old pre-evolution row after an evolve, and it can carry a stale favourite.
+  it('Flabébé (favourite) and Florges at the same IV%: Florges is the keeper (issue example)', () => {
+    const mons = run([
+      ['Flabébé', 1,  603, 15, 14, 14, 'Red', { fav: true }],
+      ['Floette', 2,  870, 15, 14, 14, 'Red'],
+      ['Florges', 3, 1840, 15, 14, 14, 'Red'],
+    ]);
+    expect(isKeeper(byIdx(mons, 3))).toBe(true);
+    expect(byIdx(mons, 3).nickname).toBe('FlorgesⓇ96');
+    expect(isKeeper(byIdx(mons, 1))).toBe(false);
+    expect(isKeeper(byIdx(mons, 2))).toBe(false);
+    expect(byIdx(mons, 1).nickname).not.toMatch(/Ⓡ/);
+  });
+  it('Flabébé (favourite, 100%) and Florges (100%): Florges wins', () => {
+    const mons = run([
+      ['Flabébé', 1,  972, 15, 15, 15, 'Blue', { fav: true }],
+      ['Florges', 2, 2957, 15, 15, 15, 'Blue'],
+    ]);
+    expect(isKeeper(byIdx(mons, 2))).toBe(true);
+    expect(isKeeper(byIdx(mons, 1))).toBe(false);
+  });
+  it('Scatterbug (favourite) and Vivillon at the same IV%: Vivillon wins', () => {
+    const mons = run([
+      ['Scatterbug', 1, 209, 15, 15, 14, 'Savanna', { fav: true }],
+      ['Vivillon',   2, 923, 15, 15, 14, 'Savanna'],
+    ]);
+    expect(isKeeper(byIdx(mons, 2))).toBe(true);
+    expect(isKeeper(byIdx(mons, 1))).toBe(false);
+  });
+  it('same stage, same IV%: the favourite wins', () => {
+    const mons = run([
+      ['Vivillon', 1, 1200, 14, 14, 14, 'Marine'],
+      ['Vivillon', 2,  900, 14, 14, 14, 'Marine', { fav: true }],
+    ]);
+    expect(isKeeper(byIdx(mons, 2))).toBe(true);
+    expect(byIdx(mons, 2).starType).toBe('gold');
+    expect(isKeeper(byIdx(mons, 1))).toBe(false);
+  });
+  it('same stage, same IV%, neither favourite: the higher CP wins', () => {
+    const mons = run([
+      ['Florges', 1, 1700, 14, 14, 14, 'Yellow'],
+      ['Florges', 2, 1900, 14, 14, 14, 'Yellow'],
+    ]);
+    expect(isKeeper(byIdx(mons, 2))).toBe(true);
+    expect(isKeeper(byIdx(mons, 1))).toBe(false);
+  });
+  it('a lower-stage row with a higher IV% still beats a higher-stage row with a lower IV%', () => {
+    const mons = run([
+      ['Flabébé', 1,  650, 15, 15, 15, 'White'],
+      ['Florges', 2, 2500, 14, 14, 14, 'White', { fav: true }],
+    ]);
+    expect(isKeeper(byIdx(mons, 1))).toBe(true);
+    expect(byIdx(mons, 1).nickname).toMatch(/^FlorgesⓇ/);
+    expect(isKeeper(byIdx(mons, 2))).toBe(false);
+  });
+  it('single-stage sets are unchanged: favourite still breaks a same-IV tie', () => {
+    const mons = run([
+      ['Furfrou',      1, 1000, 13, 13, 13, 'Heart'],
+      ['Furfrou',      2,  900, 13, 13, 13, 'Heart', { fav: true }],
+      ['Squawkabilly', 3,  500, 12, 12, 12, 'Blue Plumage'],
+      ['Squawkabilly', 4,  550, 12, 12, 12, 'Blue Plumage'],
+      ['Unown',        5,  600, 11, 11, 11, 'C', { fav: true }],
+      ['Unown',        6,  700, 11, 11, 11, 'C'],
+    ]);
+    [2, 4, 5].forEach(i => expect(isKeeper(byIdx(mons, i))).toBe(true));
+    [1, 3, 6].forEach(i => expect(isKeeper(byIdx(mons, i))).toBe(false));
   });
 });

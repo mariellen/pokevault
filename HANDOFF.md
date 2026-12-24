@@ -10,7 +10,18 @@ _Last updated: 24 Dec 2026_
 
 ## 🔴 NEEDS YOU NOW
 
-### Collection keepers per evolution family, all keepers green (#197, v3.5.113)
+### Collection keeper ties rank evolved stage before favourite (#200, v3.5.114)
+**Status:** PR open from `feature/200-keeper-tie-stage-first`, branched from main (v3.5.113).
+Fixes a #197 mistake: for the Scatterbug/Spewpa/Vivillon, Flabébé/Floette/Florges and
+Deerling/Sawsbuck lines, a tie at the same IV% now goes to the more evolved stage, then favourite,
+then CP (was favourite before stage). A stale favourited pre-evolution row (Pokégenie keeps the old
+row after an evolve) no longer beats the Pokémon it became. Single-stage sets unchanged. Export 402
+(no form tags): 0 rows change. Full Jest suite green (1330 passed); e2e runs in CI.
+**Owner:** YOU
+**Next action:** Review and merge once CI is green. https://github.com/mariellen/pokevault/pull/201 — see `reviews/200-impl-summary.md`.
+_Updated: 24 Dec 2026_
+
+### Collection keepers per evolution family, all keepers green (#197, v3.5.113) — ✅ MERGED (PR #198)
 **Status:** PR open from `feature/197-family-form-keepers`, branched from main (v3.5.112).
 Scatterbug/Spewpa/Vivillon, Flabébé/Floette/Florges and Deerling/Sawsbuck now keep one Pokémon of
 each form across the whole line (highest IV, then favourite, then more evolved stage, then CP);

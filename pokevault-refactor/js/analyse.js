@@ -1876,10 +1876,13 @@ function analyse(rows) {
       // analysed family (the same grouping the Cull modal shows), and the line check keeps the
       // bucket to that evolution line. Every other keeper species (Furfrou, Squawkabilly, Unown,
       // Genesect, and the COSTUME_KEEPER_SPECIES Pikachu line) still buckets by species + form.
-      // Winner: highest IV, then favourite, then the more evolved stage (Pokégenie keeps the old
-      // pre-evolution row after an evolve with the same IVs, so Flabébé/Floette/Florges Red at the
-      // same IVs collapse to Florges), then higher CP. Non-winners get no 'collection' slot and go
-      // through the normal pipeline (trade/review, shown in the Cull modal).
+      // Winner: highest IV, then the more evolved stage, then favourite, then higher CP (#200:
+      // stage now ranks BEFORE favourite). Pokégenie keeps the old pre-evolution row after an
+      // evolve with the same IVs, and that stale row can still carry a favourite flag, so
+      // Flabébé/Floette/Florges Red at the same IVs must collapse to Florges even when the old
+      // Flabébé row is favourited. Single-stage sets (stage always equal) are unaffected.
+      // Non-winners get no 'collection' slot and go through the normal pipeline (trade/review,
+      // shown in the Cull modal).
       // Runs BEFORE the dustCostBest / hasLeagueSlot computation so the Master strip is seen.
       const formLine = typeof familyFormKeeperLine === 'function' ? familyFormKeeperLine(p.name) : null;
       if (isCollectionKeeperSpecies(p.name) || formLine) {
@@ -1898,8 +1901,8 @@ function analyse(rows) {
             && (m.specialForm || m.vivillonPattern) === form);
           const best = sameForm.sort((a,b) =>
             (b.ivAvg||0) - (a.ivAvg||0)
-            || (b.isFavorite?1:0) - (a.isFavorite?1:0)
             || stageOf(b) - stageOf(a)
+            || (b.isFavorite?1:0) - (a.isFavorite?1:0)
             || (b.cp||0) - (a.cp||0))[0];
           if (best === p && !p.slots.includes('collection')) p.slots.push('collection');
         }
