@@ -1746,6 +1746,12 @@ function updateDexFilterButtons() {
   // View toggle
   document.getElementById('dex-view-have').classList.toggle('dex-view-active', dexView === 'have');
   document.getElementById('dex-view-missing').classList.toggle('dex-view-active', dexView === 'missing');
+  // #199: one Copy list button — the trade list in Have, the missing list in Missing, hidden elsewhere
+  const copyListBtn = document.getElementById('dex-copy-list');
+  if (copyListBtn) {
+    copyListBtn.style.display = (dexView === 'have' || dexView === 'missing') ? '' : 'none';
+    copyListBtn.textContent = dexView === 'missing' ? '📋 Copy missing list' : '📋 Copy trade list';
+  }
   // Category — use CSS class, not inline style
   const catMap = { all:'dex-cat-all', Legendary:'dex-cat-leg', Mythical:'dex-cat-myth', 'Ultra Beast':'dex-cat-ub' };
   Object.values(catMap).forEach(id => document.getElementById(id)?.classList.remove('dex-filter-active'));
@@ -1853,7 +1859,136 @@ function renderDexModal() {
   updateHash();
 }
 
-function renderDexHaveView(body, filteredSpecies) {
+// #199: forms tracked for a species in the dex — COLLECTION_SETS ∪ SPECIES_FORMS, the same list
+// getMissingForms (data.js) uses. Empty for a species with no tracked forms.
+function dexTrackedForms(speciesName) {
+  const coll = (typeof COLLECTION_SETS !== 'undefined' && COLLECTION_SETS[speciesName] && COLLECTION_SETS[speciesName].forms) || [];
+  const real = (typeof SPECIES_FORMS !== 'undefined' && SPECIES_FORMS[speciesName]) || [];
+  return [...new Set([...coll, ...real])];
+}
+
+// #199: the Have view's line for members whose form isn't set (or is 'Unknown'). They're never
+// counted as spares: until the form is set nobody can tell whether one is the only one of its form.
+const DEX_FORM_NOT_SET = 'Form not set';
+
+// #199: the per-Pokémon Have qualifiers (shiny / lucky / Dynamax / Gigantamax / hundo), the same
+// tests renderDexHaveView applies to `matched`. The 100%-in-league filter is species-level and
+// isn't part of this.
+function dexHaveQualifies(p) {
+  if (dexQualShiny && !p.isShiny) return false;
+  if (dexQualLucky && !p.isLucky) return false;
+  if (dexQualDmax  && !p.isDynamax) return false;
+  if (dexQualGmax  && !p.isGigantamax) return false;
+  if (dexQualHundo && !p.isHundo) return false;
+  return true;
+}
+
+// #199: the collection keeper of `form` anywhere in an evolution line (FAMILY_FORM_KEEPER_LINES),
+// e.g. the best Polar across Scatterbug/Spewpa/Vivillon. Null when no member of that form is kept.
+function dexLineFormKeeper(lineNames, form) {
+  return allPokemon.find(p => lineNames.includes(p.name)
+    && (p.slots || []).includes('collection')
+    && getFormKey(p, p.name) === form) || null;
+}
+
+// #199: one line per form for a species with tracked forms, from `group` (its members after the
+// Have qualifiers). Each line: count, luckies, starred, Trade (spares) and, for the lines in
+// FAMILY_FORM_KEEPER_LINES, `heldAs` when that form's keeper is another stage of the line. When the
+// keeper is an earlier stage (best Polar is a Scatterbug), this species' members of that form are
+// all spares, and the line shows even with none of them ("held as Scatterbug"). Returns null for a
+// species with no tracked forms. The forms badge counts tracked forms this species itself holds.
+function buildDexFormLines(s, group, shinyKeeper) {
+  const forms = dexTrackedForms(s.name);
+  if (!forms.length) return null;
+  const byForm = new Map();
+  group.forEach(p => {
+    let key = getFormKey(p, s.name);
+    if (!key || key === 'Unknown' || (key === 'None' && !forms.includes('None'))) key = DEX_FORM_NOT_SET;
+    if (!byForm.has(key)) byForm.set(key, []);
+    byForm.get(key).push(p);
+  });
+  const lineInfo = typeof familyFormKeeperLine === 'function' ? familyFormKeeperLine(s.name) : null;
+  const stageOf = name => { const l = familyFormKeeperLine(name); return l ? l.stage : 0; };
+  const extra = [...byForm.keys()].filter(k => !forms.includes(k) && k !== DEX_FORM_NOT_SET).sort();
+  const order = [...forms, ...extra, DEX_FORM_NOT_SET];
+  const lines = [];
+  for (const form of order) {
+    const members = byForm.get(form) || [];
+    const notSet = form === DEX_FORM_NOT_SET;
+    let heldAs = null, heldEarlier = false, keeper = null;
+    if (lineInfo && !notSet) {
+      keeper = members.find(p => (p.slots || []).includes('collection')) || dexLineFormKeeper(lineInfo.line, form);
+      if (keeper && keeper.name !== s.name) {
+        heldAs = keeper.name;
+        heldEarlier = stageOf(keeper.name) < lineInfo.stage;
+      }
+    }
+    // A form this species doesn't hold shows only when an earlier stage holds its keeper (and that
+    // keeper passes the active qualifiers, so a shiny view doesn't list a non-shiny Scatterbug).
+    if (!members.length && !(heldEarlier && dexHaveQualifies(keeper))) continue;
+    const tradeCount = notSet ? 0 : members.filter(p => isDexFormSpare(p, shinyKeeper)).length;
+    lines.push({
+      form, notSet, heldAs, heldEarlier,
+      count: members.length,
+      luckyCount: members.filter(p => p.isLucky).length,
+      starCount: members.filter(p => pokemonStarRank(p) < 3).length,
+      tradeCount,
+    });
+  }
+  const owned = forms.filter(f => (byForm.get(f) || []).length).length;
+  return { lines, owned, total: forms.length };
+}
+
+// #199: a spare of its form: not lucky, not starred (gold/green/cyan), not the species' shiny
+// keeper, and not that form's collection keeper. The same rules as the species Trade count, plus
+// the collection keeper (a grey-star keeper is still the one to keep).
+function isDexFormSpare(p, shinyKeeper) {
+  if (p.isLucky) return false;
+  if (pokemonStarRank(p) < 3) return false;
+  if (p === shinyKeeper) return false;
+  if ((p.slots || []).includes('collection')) return false;
+  return true;
+}
+
+// #199: true when a Have filter that works per form line (Solo, Spares, Excl. Lucky, Excl. Keeps) is
+// on. Form lines then open by default, so it's clear which forms put the species in the list.
+function dexFormLineFilterActive() {
+  return dexSolo || dexSpare || dexExcludeLucky || dexExcludeKeeps;
+}
+
+// #199: Solo / Spares / Excl. Lucky / Excl. Keeps applied to ONE form line (Vivillon Polar ×1 is a
+// solo even when Vivillon ×18 isn't). A line this species holds none of only shows with none of them on.
+function dexFormLineVisible(line) {
+  if (!line.count) return !dexFormLineFilterActive();
+  if (dexSolo && line.count !== 1) return false;
+  if (dexSpare && line.count < 2) return false;
+  if (dexExcludeLucky && line.luckyCount === line.count) return false;
+  if (dexExcludeKeeps && line.tradeCount === 0) return false;
+  return true;
+}
+
+// #199: Have view open/closed state for each species' form lines (pokedex_number → bool). A species
+// with no entry follows dexFormLineFilterActive().
+let dexFormsOpen = new Map();
+
+function toggleDexFormLines(num) {
+  const el = document.getElementById('dex-forms-' + num);
+  const open = !(el && el.style.display !== 'none');
+  dexFormsOpen.set(num, open);
+  if (el) el.style.display = open ? '' : 'none';
+  const btn = document.getElementById('dex-forms-btn-' + num);
+  if (btn) {
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.textContent = (open ? '▾ ' : '▸ ') + btn.textContent.replace(/^[▸▾]\s*/, '');
+  }
+}
+
+// #199: everything the Have view decides, split out of renderDexHaveView so "Copy trade list" uses
+// the same rows and counts. Species with no tracked forms are worked out exactly as before; species
+// with tracked forms get `formInfo` (buildDexFormLines) and the Solo / Spares / Excl. Lucky / Excl.
+// Keeps filters apply per form line (the species shows when any line is left). Returns
+// { sections: [{ cat, rows }], speciesCount }, rows already in display order.
+function computeDexHave(filteredSpecies) {
   // p.pokeNum is a raw CSV string; s.pokedex_number is a Supabase integer — convert for comparison
   const speciesNums = new Set(filteredSpecies.map(s => s.pokedex_number));
 
@@ -1888,18 +2023,79 @@ function renderDexHaveView(body, filteredSpecies) {
     bySpecies.get(n).push(p);
   });
 
-  // Apply solo/spare filter
+  // #199: form lines for species with tracked forms (null otherwise)
+  const speciesByNum = new Map(filteredSpecies.map(s => [s.pokedex_number, s]));
+  const formInfoByNum = new Map();
+  for (const [n, arr] of bySpecies) {
+    const s = speciesByNum.get(n);
+    const info = s ? buildDexFormLines(s, arr, shinyKeeperOf(arr)) : null;
+    if (info) formInfoByNum.set(n, info);
+  }
+
+  // Apply solo/spare filter. #199: species with tracked forms are judged per form line instead.
+  const hasForms = n => formInfoByNum.has(n);
   let displaySpecies = bySpecies;
-  if (dexSolo)  displaySpecies = new Map([...displaySpecies].filter(([,arr]) => arr.length === 1));
-  if (dexSpare) displaySpecies = new Map([...displaySpecies].filter(([,arr]) => arr.length >= 2));
-  if (dexExcludeLucky) displaySpecies = new Map([...displaySpecies].filter(([,arr]) => arr.some(p => !p.isLucky)));
-  if (dexExcludeKeeps) displaySpecies = new Map([...displaySpecies].filter(([,arr]) => {
+  if (dexSolo)  displaySpecies = new Map([...displaySpecies].filter(([n,arr]) => hasForms(n) || arr.length === 1));
+  if (dexSpare) displaySpecies = new Map([...displaySpecies].filter(([n,arr]) => hasForms(n) || arr.length >= 2));
+  if (dexExcludeLucky) displaySpecies = new Map([...displaySpecies].filter(([n,arr]) => hasForms(n) || arr.some(p => !p.isLucky)));
+  if (dexExcludeKeeps) displaySpecies = new Map([...displaySpecies].filter(([n,arr]) => {
+    if (hasForms(n)) return true;
     const keeper = shinyKeeperOf(arr);
     const nonTradeable = arr.filter(p => p.isLucky || pokemonStarRank(p) < 3 || p === keeper).length;
     return arr.length - nonTradeable > 0;
   }));
+  if (dexFormLineFilterActive()) {
+    displaySpecies = new Map([...displaySpecies].filter(([n]) =>
+      !hasForms(n) || formInfoByNum.get(n).lines.some(dexFormLineVisible)));
+  }
 
-  const speciesCount = displaySpecies.size;
+  // Group species by category: Legendary → Mythical → Ultra Beast → Regular
+  const CAT_ORDER = ['Legendary','Mythical','Ultra Beast','Regular'];
+  const speciesByCat = {};
+  filteredSpecies.forEach(s => {
+    (speciesByCat[s.category] = speciesByCat[s.category] || []).push(s);
+  });
+
+  const sections = [];
+  for (const cat of CAT_ORDER) {
+    const catSpecies = (speciesByCat[cat] || []).filter(s => displaySpecies.has(s.pokedex_number));
+    if (!catSpecies.length) continue;
+
+    // Solo (count=1) first, then alphabetical
+    catSpecies.sort((a, b) => {
+      const aCount = displaySpecies.get(a.pokedex_number).length;
+      const bCount = displaySpecies.get(b.pokedex_number).length;
+      if (aCount === 1 && bCount !== 1) return -1;
+      if (bCount === 1 && aCount !== 1) return 1;
+      return a.name.localeCompare(b.name);
+    });
+
+    const rows = catSpecies.map(s => {
+      const group = displaySpecies.get(s.pokedex_number);
+      const formInfo = formInfoByNum.get(s.pokedex_number) || null;
+      const count = group.length;
+      const luckyCount = group.filter(p => p.isLucky).length;
+      const starCount = group.filter(p => pokemonStarRank(p) < 3).length;
+      let tradeCount;
+      if (formInfo) {
+        // #199: the species' spares are the sum of its form lines' spares
+        tradeCount = formInfo.lines.reduce((t, l) => t + l.tradeCount, 0);
+      } else {
+        const keeper = shinyKeeperOf(group);
+        const nonTradeable = group.filter(p => p.isLucky || pokemonStarRank(p) < 3 || p === keeper).length;
+        tradeCount = count - nonTradeable;
+      }
+      const visibleLines = formInfo ? formInfo.lines.filter(dexFormLineVisible) : null;
+      return { s, group, count, luckyCount, starCount, tradeCount, formInfo, visibleLines };
+    });
+    sections.push({ cat, rows });
+  }
+
+  return { sections, speciesCount: displaySpecies.size };
+}
+
+function renderDexHaveView(body, filteredSpecies) {
+  const { sections, speciesCount } = computeDexHave(filteredSpecies);
 
   // Subtitle with context
   const qualParts = [];
@@ -1919,43 +2115,18 @@ function renderDexHaveView(body, filteredSpecies) {
     return;
   }
 
-  // Group species by category: Legendary → Mythical → Ultra Beast → Regular
-  const CAT_ORDER = ['Legendary','Mythical','Ultra Beast','Regular'];
-  const speciesByCat = {};
-  filteredSpecies.forEach(s => {
-    (speciesByCat[s.category] = speciesByCat[s.category] || []).push(s);
-  });
-
   // Needed for Task 4 solo evolve-from notice
   const speciesById = new Map(allSpecies.map(s => [s.pokedex_number, s]));
   const ownedNums   = new Set(allPokemon.map(p => Number(p.pokeNum)));
+  const linesOpenByDefault = dexFormLineFilterActive();
 
   let html = '';
-  for (const cat of CAT_ORDER) {
-    const catSpecies = (speciesByCat[cat] || []).filter(s => displaySpecies.has(s.pokedex_number));
-    if (!catSpecies.length) continue;
-
-    // Solo (count=1) first, then alphabetical
-    catSpecies.sort((a, b) => {
-      const aCount = displaySpecies.get(a.pokedex_number).length;
-      const bCount = displaySpecies.get(b.pokedex_number).length;
-      if (aCount === 1 && bCount !== 1) return -1;
-      if (bCount === 1 && aCount !== 1) return 1;
-      return a.name.localeCompare(b.name);
-    });
-
+  for (const { cat, rows } of sections) {
     // Each category wrapped in a section div — provides visual close after UB before Regular rows
     html += `<div class="dex-cat-section">`;
     if (cat !== 'Regular') html += `<div class="dex-cat-header">${cat}</div>`;
 
-    html += catSpecies.map(s => {
-      const group = displaySpecies.get(s.pokedex_number);
-      const count = group.length;
-      const luckyCount = group.filter(p => p.isLucky).length;
-      const starCount = group.filter(p => pokemonStarRank(p) < 3).length;
-      const keeper = shinyKeeperOf(group);
-      const nonTradeable = group.filter(p => p.isLucky || pokemonStarRank(p) < 3 || p === keeper).length;
-      const tradeCount = count - nonTradeable;
+    html += rows.map(({ s, count, luckyCount, starCount, tradeCount, formInfo, visibleLines }) => {
       const type2str = s.type2 ? `/${s.type2}` : '';
       const numStr = String(s.pokedex_number).padStart(3, '0');
       const safeName = s.name.replace(/'/g, "\\'");
@@ -1969,12 +2140,43 @@ function renderDexHaveView(body, filteredSpecies) {
         : (isSolo && tradeCount > 0)
         ? `<span class="dex-solo-notice">⚠ Only one — Lucky/Mirror trade only</span><span class="dex-count">×1</span>${luckyHtml}${starHtml}${tradeHtml}`
         : `<span class="dex-count">×${count}</span>${luckyHtml}${starHtml}${tradeHtml}`;
-      return `<div class="dex-row">
+      if (!formInfo) {
+        return `<div class="dex-row">
   <div class="dex-row-main">
     <span class="dex-num">#${numStr}</span>
     <button class="dex-name-link" onclick="dexNavigate('${safeName}')">${esc(s.name)}</button>
     <span class="dex-types">${s.type1}${type2str}</span>
     ${rightHtml}
+  </div>
+</div>`;
+      }
+      // #199: species with tracked forms — expandable form lines + forms badge
+      const num = s.pokedex_number;
+      const open = dexFormsOpen.has(num) ? dexFormsOpen.get(num) : linesOpenByDefault;
+      const badge = `forms ${formInfo.owned}/${formInfo.total}`;
+      const linesHtml = visibleLines.map(l => {
+        const heldHtml = l.heldAs
+          ? `<span class="${l.heldEarlier ? 'dex-form-held-earlier' : 'dex-form-held'}" title="${l.heldEarlier ? 'The best of this form is an earlier stage — evolve it to have this form here' : 'The best of this form is another stage of the line'}">held as ${esc(l.heldAs)}</span>`
+          : '';
+        const lineLucky = l.luckyCount > 0 ? `<span class="dex-lucky">🍀${l.luckyCount}</span>` : '';
+        const lineStar = l.starCount > 0 ? `<span class="dex-starred">⭐${l.starCount}</span>` : '';
+        const lineTrade = l.notSet
+          ? `<span class="dex-trade" title="Set the form to see whether any are spares">Trade: –</span>`
+          : `<span class="dex-trade">Trade: ${l.tradeCount}</span>`;
+        return `<div class="dex-form-line${l.notSet ? ' dex-form-line-unset' : ''}">
+      <span class="dex-form-name">${esc(l.form)}</span>${heldHtml}<span class="dex-count">×${l.count}</span>${lineLucky}${lineStar}${lineTrade}
+    </div>`;
+      }).join('');
+      return `<div class="dex-row dex-row-forms">
+  <div class="dex-row-main">
+    <span class="dex-num">#${numStr}</span>
+    <button class="dex-name-link" onclick="dexNavigate('${safeName}')">${esc(s.name)}</button>
+    <span class="dex-types">${s.type1}${type2str}</span>
+    <button class="dex-forms-badge" id="dex-forms-btn-${num}" onclick="toggleDexFormLines(${num})" aria-expanded="${open ? 'true' : 'false'}" aria-controls="dex-forms-${num}" title="Show each form">${open ? '▾' : '▸'} ${badge}</button>
+    ${rightHtml}
+  </div>
+  <div class="dex-form-lines" id="dex-forms-${num}"${open ? '' : ' style="display:none"'}>
+    ${linesHtml}
   </div>
 </div>`;
     }).join('');
@@ -1983,6 +2185,52 @@ function renderDexHaveView(body, filteredSpecies) {
   }
 
   body.innerHTML = html;
+}
+
+// #199: "Available to trade" as plain text, one entry per line, from the Have view's rows under the
+// active filters: "Vivillon – Polar ×2" for a form line with spares, "Bulbasaur ×3" for a species
+// with no tracked forms. A species with forms is listed only by its visible form lines.
+function buildDexTradeText(filteredSpecies) {
+  const { sections } = computeDexHave(filteredSpecies);
+  const out = [];
+  sections.forEach(({ rows }) => rows.forEach(r => {
+    if (r.formInfo) {
+      r.visibleLines.forEach(l => { if (l.tradeCount > 0) out.push(`${r.s.name} – ${l.form} ×${l.tradeCount}`); });
+    } else if (r.tradeCount > 0) {
+      out.push(`${r.s.name} ×${r.tradeCount}`);
+    }
+  }));
+  return out.join('\n');
+}
+
+// #199: "Missing" as plain text, one entry per line, from the same computeDexMissing the Missing
+// view renders (same filters, ✗ Evolvable, ✨ Available only): a species with a missing-forms list
+// gives one "Species – Form" line per missing form, any other listed species its name alone.
+function buildDexMissingText(filteredSpecies) {
+  const { missing, missingFormsByNum } = computeDexMissing(filteredSpecies);
+  const out = [];
+  missing.forEach(s => {
+    const forms = missingFormsByNum.get(s.pokedex_number);
+    if (forms && forms.length) forms.forEach(f => out.push(`${s.name} – ${f}`));
+    else out.push(s.name);
+  });
+  return out.join('\n');
+}
+
+// #199: the Collection Tracker's "Copy list" button — the Have view copies the trade list, the
+// Missing view the missing list. Same clipboard + toast pattern as copyDexSelection (#121).
+function copyDexList() {
+  if (!allSpecies || !allPokemon.length) return;
+  const filteredSpecies = applyDexFilters(allSpecies);
+  let text = '';
+  if (dexView === 'have') text = buildDexTradeText(filteredSpecies);
+  else if (dexView === 'missing') text = buildDexMissingText(filteredSpecies);
+  else return;
+  if (!text) { showToast('Nothing to copy'); return; }
+  const n = text.split('\n').length;
+  navigator.clipboard.writeText(text)
+    .then(() => showToast(`Copied ${n} line${n === 1 ? '' : 's'}`))
+    .catch(() => showToast('Copy failed — use Ctrl+C'));
 }
 
 // Return a Set of all pokedex_numbers in the same evolution family as s.
@@ -2078,7 +2326,10 @@ function buildSpeciesLookups(species) {
   return { speciesById, evolvesInto };
 }
 
-function renderDexMissingView(body, filteredSpecies) {
+// #199: everything the Missing view decides (which species and which forms are listed), split out
+// of renderDexMissingView so the "Copy missing list" text uses exactly the same entries as the
+// view. Returns the sorted list plus the lookups the renderer needs.
+function computeDexMissing(filteredSpecies) {
   // p.pokeNum is a raw CSV string; convert to number before comparing with s.pokedex_number (integer)
   const ownedNums  = new Set(allPokemon.map(p => Number(p.pokeNum)));
   const { speciesById, evolvesInto } = buildSpeciesLookups(allSpecies);
@@ -2260,6 +2511,13 @@ function renderDexMissingView(body, filteredSpecies) {
     if (a.is_in_go !== b.is_in_go) return (b.is_in_go ? 1 : 0) - (a.is_in_go ? 1 : 0);
     return a.name.localeCompare(b.name);
   });
+
+  return { missing, missingFormsByNum, speciesById, evolvesInto, ownedNums, luckyCountByNum };
+}
+
+function renderDexMissingView(body, filteredSpecies) {
+  const { missing, missingFormsByNum, speciesById, evolvesInto, ownedNums, luckyCountByNum } =
+    computeDexMissing(filteredSpecies);
 
   const missingQualParts = [];
   if (dexQualShiny) missingQualParts.push('shiny');

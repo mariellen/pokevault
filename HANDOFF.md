@@ -10,7 +10,20 @@ _Last updated: 24 Dec 2026_
 
 ## 🔴 NEEDS YOU NOW
 
-### Collection keeper ties rank evolved stage before favourite (#200, v3.5.114)
+### Dex Have view by form and copy-as-text lists (#199, v3.5.115)
+**Status:** PR open from `feature/199-dex-forms-have-and-copy-lists`, branched from main (v3.5.114).
+Dex only; keepers and stars unchanged. Species with tracked forms (Vivillon, Furfrou, Unown,
+Genesect, Giratina…) get a `▸ forms N/T` badge that opens one line per form with its count, 🍀, ⭐
+and Trade. A form whose best is an earlier stage says `held as Scatterbug`, and the Vivillons of that
+form count as spares. Untagged members share a `Form not set` line and are never spares. A
+`📋 Copy trade list` / `📋 Copy missing list` button copies plain text (`Vivillon – Polar ×2`,
+`Squawkabilly – Blue Plumage`) from the same rows as the view. Full Jest suite green (1361 passed);
+e2e runs in CI.
+**Owner:** YOU
+**Next action:** Review and merge once CI is green. PR_URL_199 — see `reviews/199-impl-summary.md`.
+_Updated: 24 Dec 2026_
+
+### Collection keeper ties rank evolved stage before favourite (#200, v3.5.114) — ✅ MERGED (PR #201)
 **Status:** PR open from `feature/200-keeper-tie-stage-first`, branched from main (v3.5.113).
 Fixes a #197 mistake: for the Scatterbug/Spewpa/Vivillon, Flabébé/Floette/Florges and
 Deerling/Sawsbuck lines, a tie at the same IV% now goes to the more evolved stage, then favourite,

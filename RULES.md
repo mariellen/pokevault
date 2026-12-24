@@ -788,6 +788,37 @@ display filter only: Have counts and `COLLECTION_SETS` targets (Vivillon 20) are
 `shinyavail` is reused. Update the table when Niantic releases a form or its shiny; list only what's
 confirmed. Drift guard in `tests/dex_forms.test.js`.
 
+**Dex Have view by form (#199, v3.5.115):** a Dex-only display change; keepers and stars are not
+touched. A species with tracked forms (`COLLECTION_SETS` ∪ `SPECIES_FORMS`, the list
+`getMissingForms` uses) gets a `▸ forms N/T` badge that opens one line per form (`getFormKey`
+bucket), each with its count, 🍀, ⭐ and its own `Trade: N`. Species with no tracked forms render
+exactly as before.
+- **Badge:** N = tracked forms this species itself holds (under the active qualifiers), T = the
+  size of the list (Vivillon 20; unobtainable forms still count, as in #186).
+- **Trade per form:** a member is a spare when it is not lucky, not starred (gold/green/cyan), not
+  the species' shiny keeper (`shinyKeeperOf`, as before), and not the form's collection keeper
+  (`collection` slot, grey-star keepers included). The species row's Trade is the sum of its lines.
+- **Form not set:** members with no form (or `Unknown`) share one `Form not set` line. They are
+  never spares (`Trade: –`): until the form is set nobody can tell whether one is the only one.
+  This lowers the species Trade for untagged Vivillon/Furfrou/etc. compared with before.
+- **Held as an earlier stage** (lines in `FAMILY_FORM_KEEPER_LINES`): when a form's keeper is another
+  stage of the line, the line says `held as Scatterbug` (gold when that stage is earlier). The
+  Vivillons of that form are then all spares. A form this species doesn't hold at all still gets a
+  `×0 held as Scatterbug` line when the earlier-stage keeper passes the active qualifiers; it isn't
+  counted in the badge. A Scatterbug line whose keeper is a Vivillon says `held as Vivillon`.
+- **Qualifiers per line:** shiny/lucky/Dmax/Gmax/hundo narrow the members first, so each line counts
+  only qualifying members. Solo / Spares / Excl. Lucky / Excl. Keeps judge each form line (Polar ×1
+  is a solo even inside Vivillon ×18); the species shows when any line is left, and its lines open
+  by default while one of these is on. `×0` lines show only with none of them on.
+
+**Copy lists (#199):** one `📋 Copy …` button beside Have/Missing copies plain text, one entry per
+line, no GO search words, in the app's own form names:
+- **Have → Copy trade list:** every visible form line with spares as `Vivillon – Polar ×2`; a
+  species with no tracked forms as `Bulbasaur ×3`. Same rows and order as the view.
+- **Missing → Copy missing list:** from `computeDexMissing()`, the same function the view renders
+  (all filters, ✗ Evolvable, ✨ Available only): a species with a `Missing forms` list gives one
+  `Squawkabilly – Blue Plumage` line per form, any other listed row its name alone.
+
 ---
 
 ## 5. Nickname Generation System

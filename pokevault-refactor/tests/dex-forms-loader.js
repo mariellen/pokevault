@@ -77,6 +77,14 @@ function load() {
       setDexShinyAvailOnly: v => { dexShinyAvailOnly = v; },
       ancestorOwnsForm, buildOwnedFormsByNum,
       UNAVAILABLE_FORMS, isFormUnavailable, // #186
+      // #199
+      computeDexHave, renderDexHaveView, computeDexMissing, buildDexTradeText, buildDexMissingText,
+      buildDexFormLines, isDexFormSpare, dexTrackedForms, DEX_FORM_NOT_SET,
+      setDexSolo: v => { dexSolo = v; },
+      setDexSpare: v => { dexSpare = v; },
+      setDexExcludeLucky: v => { dexExcludeLucky = v; },
+      setDexExcludeKeeps: v => { dexExcludeKeeps = v; },
+      setDexView: v => { dexView = v; },
       window: window,
     };`
   );
