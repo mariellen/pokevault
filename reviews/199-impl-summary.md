@@ -56,7 +56,7 @@ Export 402 not used: the Dex needs the Supabase species list, and 402 has no for
 collection species would show only a `Form not set` line. Keepers and analysis are untouched.
 
 ## PR URL
-PR_URL_199
+https://github.com/mariellen/pokevault/pull/202
 
 ## Deviations
 None from the issue.
