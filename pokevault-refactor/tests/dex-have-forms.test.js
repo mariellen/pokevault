@@ -25,6 +25,9 @@ const SPECIES = [
   { pokedex_number: 741, name: 'Squawkabilly', category: 'Regular', type1: 'Normal', type2: 'Flying', evolves_from: null, is_in_go: true, is_shiny_available: true },
   { pokedex_number: 1, name: 'Bulbasaur', category: 'Regular', type1: 'Grass', type2: 'Poison', evolves_from: null, is_in_go: true, is_shiny_available: true },
   { pokedex_number: 487, name: 'Giratina', category: 'Legendary', type1: 'Ghost', type2: 'Dragon', evolves_from: null, is_in_go: true, is_shiny_available: true },
+  { pokedex_number: 649, name: 'Genesect', category: 'Mythical', type1: 'Bug', type2: 'Steel', evolves_from: null, is_in_go: true, is_shiny_available: true },
+  { pokedex_number: 1008, name: 'Miraidon', category: 'Legendary', type1: 'Electric', type2: 'Dragon', evolves_from: null, is_in_go: false },
+  { pokedex_number: 448, name: 'Lucario', category: 'Regular', type1: 'Fighting', type2: 'Steel', evolves_from: null, is_in_go: true, is_shiny_available: false },
 ];
 
 function setup(pokemon, opts = {}) {
@@ -278,10 +281,12 @@ describe('#199 Copy missing list', () => {
     expect(lines).toContain('Furfrou – Heart');
     expect(lines).toContain('Bulbasaur');
     expect(lines).not.toContain('Giratina');
-    // every entry's species is a row in the view, and every view row is in the text
+    // same entries as the view with ✨ Available only on, minus its not-in-GO rows
+    m.setDexShinyAvailOnly(true);
     const { missing } = m.computeDexMissing(m.applyDexFilters(SPECIES));
+    m.setDexShinyAvailOnly(false);
     const names = new Set(lines.map(l => l.split(' – ')[0]));
-    expect(names).toEqual(new Set(missing.map(s => s.name)));
+    expect(names).toEqual(new Set(missing.filter(s => s.is_in_go).map(s => s.name)));
   });
 
   it('29. ✗ Evolvable on: no entry for a form an earlier stage holds, and none for an owned form', () => {
@@ -313,5 +318,47 @@ describe('#199 Copy missing list', () => {
     expect(lines).not.toContain('Vivillon – Fancy');
     expect(lines).not.toContain('Vivillon – Poké Ball');
     expect(lines).toContain('Vivillon – Marine');
+  });
+
+  it('32. leaves out species that are not in GO, though the view lists them', () => {
+    const m = setup([], { DexView: 'missing' });
+    const { missing } = m.computeDexMissing(m.applyDexFilters(SPECIES));
+    expect(missing.map(s => s.name)).toContain('Miraidon');
+    expect(missingText(m).split('\n')).not.toContain('Miraidon');
+  });
+
+  it('33. leaves out Vivillon and Scatterbug Fancy and Poké Ball without ✨ Available only on', () => {
+    const m = setup([viv('Polar'), bug('Polar')], { DexView: 'missing' });
+    const lines = missingText(m).split('\n');
+    ['Vivillon', 'Scatterbug'].forEach(sp => {
+      expect(lines).not.toContain(`${sp} – Fancy`);
+      expect(lines).not.toContain(`${sp} – Poké Ball`);
+      expect(lines).toContain(`${sp} – Marine`);
+    });
+    // the view itself still lists them
+    const { missingFormsByNum } = m.computeDexMissing(m.applyDexFilters(SPECIES));
+    expect(missingFormsByNum.get(666)).toContain('Fancy');
+  });
+
+  it('34. Shiny on: leaves out a species with no shiny in GO', () => {
+    const m = setup([], { DexView: 'missing', DexQualShiny: true });
+    const lines = missingText(m).split('\n');
+    expect(lines).not.toContain('Lucario');
+    expect(lines).toContain('Bulbasaur');
+  });
+
+  it('35. a species left with no forms after that is not listed', () => {
+    const others = ['Archipelago','Continental','Elegant','Garden','High Plains','Icy Snow','Jungle','Marine',
+      'Meadow','Modern','Monsoon','Ocean','Polar','River','Sandstorm','Savanna','Sun','Tundra'];
+    const m = setup(others.map(f => viv(f)), { DexView: 'missing' });
+    expect(missingText(m).split('\n').some(l => l.startsWith('Vivillon'))).toBe(false);
+  });
+
+  it('36. Genesect\'s no-drive slot copies as "No drive"', () => {
+    const g = (f, o = {}) => mon({ name: 'Genesect', pokeNum: 649, specialForm: f, ...o });
+    const m = setup([g('Burn'), g('Chill'), g('Douse'), g('Shock')], { DexView: 'missing' });
+    expect(missingText(m).split('\n')).toContain('Genesect – No drive');
+    const m2 = setup([g('None', { keeper: true }), g('None'), g('None'), g('Burn', { keeper: true })]);
+    expect(trade(m2)).toBe('Genesect – No drive ×2');
   });
 });

@@ -17,8 +17,9 @@ Genesect, Giratina…) get a `▸ forms N/T` badge that opens one line per form 
 and Trade. A form whose best is an earlier stage says `held as Scatterbug`, and the Vivillons of that
 form count as spares. Untagged members share a `Form not set` line and are never spares. A
 `📋 Copy trade list` / `📋 Copy missing list` button copies plain text (`Vivillon – Polar ×2`,
-`Squawkabilly – Blue Plumage`) from the same rows as the view. Full Jest suite green (1361 passed);
-e2e runs in CI.
+`Squawkabilly – Blue Plumage`) from the same rows as the view. After review, the missing list leaves
+out not-in-GO species, unobtainable forms and (Shiny on) no-shiny species, and Genesect's `None`
+copies as `No drive`. Full Jest suite green (1366 passed); e2e runs in CI.
 **Owner:** YOU
 **Next action:** Review and merge once CI is green. https://github.com/mariellen/pokevault/pull/202 — see `reviews/199-impl-summary.md`.
 _Updated: 24 Dec 2026_

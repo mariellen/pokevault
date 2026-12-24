@@ -816,8 +816,15 @@ line, no GO search words, in the app's own form names:
 - **Have → Copy trade list:** every visible form line with spares as `Vivillon – Polar ×2`; a
   species with no tracked forms as `Bulbasaur ×3`. Same rows and order as the view.
 - **Missing → Copy missing list:** from `computeDexMissing()`, the same function the view renders
-  (all filters, ✗ Evolvable, ✨ Available only): a species with a `Missing forms` list gives one
-  `Squawkabilly – Blue Plumage` line per form, any other listed row its name alone.
+  (all filters, ✗ Evolvable): a species with a `Missing forms` list gives one
+  `Squawkabilly – Blue Plumage` line per form, any other listed row its name alone. The list is for
+  trading friends, so it always behaves as if ✨ Available only were on, without changing the view:
+  species not in GO, forms in `UNAVAILABLE_FORMS` (Fancy, Poké Ball; with Shiny also `'shiny'`
+  forms) and, with Shiny on, species with no shiny in GO are left out. A species left with no forms
+  is not listed. So the copy can be shorter than the view.
+- When a form is missing at more than one stage, each stage is listed (`Scatterbug – Polar` and
+  `Vivillon – Polar`), as in the view; ✗ Evolvable trims the later stages.
+- Genesect's no-drive slot (`None`) copies as `No drive` in both lists; the view keeps `None`.
 
 ---
 

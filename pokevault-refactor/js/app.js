@@ -2187,6 +2187,13 @@ function renderDexHaveView(body, filteredSpecies) {
   body.innerHTML = html;
 }
 
+// #199: a form's name in the copied lists. The app's own form names, except Genesect's 'None' slot,
+// which reads as "No drive" to a friend. The view keeps 'None'.
+function dexCopyFormLabel(speciesName, form) {
+  return (form === 'None' && typeof collectionCountsNone === 'function' && collectionCountsNone(speciesName))
+    ? 'No drive' : form;
+}
+
 // #199: "Available to trade" as plain text, one entry per line, from the Have view's rows under the
 // active filters: "Vivillon – Polar ×2" for a form line with spares, "Bulbasaur ×3" for a species
 // with no tracked forms. A species with forms is listed only by its visible form lines.
@@ -2195,7 +2202,9 @@ function buildDexTradeText(filteredSpecies) {
   const out = [];
   sections.forEach(({ rows }) => rows.forEach(r => {
     if (r.formInfo) {
-      r.visibleLines.forEach(l => { if (l.tradeCount > 0) out.push(`${r.s.name} – ${l.form} ×${l.tradeCount}`); });
+      r.visibleLines.forEach(l => {
+        if (l.tradeCount > 0) out.push(`${r.s.name} – ${dexCopyFormLabel(r.s.name, l.form)} ×${l.tradeCount}`);
+      });
     } else if (r.tradeCount > 0) {
       out.push(`${r.s.name} ×${r.tradeCount}`);
     }
@@ -2204,15 +2213,25 @@ function buildDexTradeText(filteredSpecies) {
 }
 
 // #199: "Missing" as plain text, one entry per line, from the same computeDexMissing the Missing
-// view renders (same filters, ✗ Evolvable, ✨ Available only): a species with a missing-forms list
-// gives one "Species – Form" line per missing form, any other listed species its name alone.
+// view renders (same filters, ✗ Evolvable): a species with a missing-forms list gives one
+// "Species – Form" line per missing form, any other listed species its name alone. The list is for
+// trading friends, so it always leaves out what nobody can trade her, as if ✨ Available only were
+// on, without changing the view: species not in GO, forms that can't be obtained (UNAVAILABLE_FORMS;
+// with Shiny on also forms with no shiny), and with Shiny on species with no shiny in GO. A species
+// left with no forms is not listed.
 function buildDexMissingText(filteredSpecies) {
-  const { missing, missingFormsByNum } = computeDexMissing(filteredSpecies);
+  const { missing, missingFormsByNum, speciesById } = computeDexMissing(filteredSpecies);
   const out = [];
   missing.forEach(s => {
+    if (!s.is_in_go) return;
+    if (dexQualShiny && !isShinyAvailableInChain(s, speciesById)) return;
     const forms = missingFormsByNum.get(s.pokedex_number);
-    if (forms && forms.length) forms.forEach(f => out.push(`${s.name} – ${f}`));
-    else out.push(s.name);
+    if (forms && forms.length) {
+      forms.filter(f => !isFormUnavailable(s.name, f, dexQualShiny))
+        .forEach(f => out.push(`${s.name} – ${dexCopyFormLabel(s.name, f)}`));
+    } else {
+      out.push(s.name);
+    }
   });
   return out.join('\n');
 }

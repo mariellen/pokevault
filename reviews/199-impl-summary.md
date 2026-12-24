@@ -16,7 +16,7 @@
     labels and shows the button per view.
 - `pokevault-refactor/index.html` — `📋 Copy trade list` button beside Have/Missing; 3.5.115.
 - `pokevault-refactor/css/styles.css` — badge and form-line styles.
-- `pokevault-refactor/tests/dex-have-forms.test.js` — 31 new tests; `tests/dex-forms-loader.js`
+- `pokevault-refactor/tests/dex-have-forms.test.js` — 36 new tests; `tests/dex-forms-loader.js`
   exposes the new functions and the Solo/Spares/Excl./view setters.
 - `RULES.md` — "Dex Have view by form" and "Copy lists" sections; `HANDOFF.md`.
 
@@ -41,15 +41,25 @@ Other choices made while building (no question needed, easy to change):
   by default. The species row's ×N stays the species total.
 - The badge counts forms this species holds; unobtainable forms (Fancy, Poké Ball) stay in the
   total, as #186 left Have counts unchanged.
-- The copy text has no header line, as the issue asked for one entry per line. Not-in-GO species in
-  the Missing view are copied too, so the text matches the view.
+- The copy text has no header line, as the issue asked for one entry per line.
+
+## Review changes (PR comment, 24 Dec 2026)
+- **Copy missing list** now leaves out what a trading friend can't give: species not in GO, forms
+  that can't be obtained (`UNAVAILABLE_FORMS`: Vivillon/Scatterbug Fancy and Poké Ball) and, with
+  Shiny on, species with no shiny in GO. It behaves as if ✨ Available only were on; the view is
+  unchanged, so the copy can now be shorter than the view. A species left with no forms isn't listed.
+- Genesect's `None` slot copies as `No drive` in both lists (view unchanged).
+- RULES.md notes that a form missing at more than one stage is listed per stage, and that ✗ Evolvable
+  trims it.
+- 5 new tests (32–36); the view-vs-copy test now compares against the view with ✨ Available only
+  on and not-in-GO rows removed.
 
 ## Reuse
 The clipboard + toast pattern of `copyDexSelection` (#121) is reused. The selection itself isn't:
 it holds GO search tokens, and these lists are plain names with forms.
 
 ## Test results
-`npx jest`: 69 suites, 1361 passed, 47 skipped, 1 todo (was 1330). Playwright e2e runs in CI only
+`npx jest`: 69 suites, 1366 passed, 47 skipped, 1 todo (was 1330). Playwright e2e runs in CI only
 (browser download is blocked in this environment).
 
 Export 402 not used: the Dex needs the Supabase species list, and 402 has no form tags, so every
